@@ -16,13 +16,13 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   // Add ImageKit transformations before the image path.
   const optimizedImageUrl = imageThumbnailUrl
-    ? `${imageThumbnailUrl}?tr=w-600,q-80,f-auto`
+    ? `${imageThumbnailUrl}?tr=w-900,q-80,f-auto`
     : null;
 
   return (
-    <article className="group">
-      <Link to={`/products/${product.id}`} className="block">
-        <div className="aspect-[4/5] overflow-hidden bg-neutral-100">
+    <article className="group w-full">
+      <Link to={`/products/${product.id}`} className="block w-full">
+        <div className="aspect-square w-full overflow-hidden bg-neutral-100">
           {showImage && optimizedImageUrl ? (
             <img
               src={optimizedImageUrl}
@@ -45,18 +45,11 @@ export default function ProductCard({ product }: ProductCardProps) {
           )}
         </div>
 
-        <div className="pt-4">
-          <p className="text-xs text-neutral-500">
-            {product.status === "ACTIVE" ? "Available" : "Unavailable"}
-          </p>
-
-          <h2 className="mt-1 font-medium tracking-tight">{product.name}</h2>
-
-          <p className="mt-2 line-clamp-2 text-sm leading-6 text-neutral-500">
-            {product.description || "Discover this piece from our collection."}
-          </p>
-
-          <p className="mt-3 text-sm font-medium">
+        <div className="pt-3">
+          <h2 className="text-sm font-medium tracking-tight text-[#20201e]">
+            {product.name}
+          </h2>
+          <p className="mt-1 text-sm text-neutral-600">
             {price !== null ? formatPrice(price) : "Currently unavailable"}
           </p>
         </div>

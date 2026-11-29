@@ -1,8 +1,17 @@
-import { adminProductsQuerySchema, createProductSchema, updateProductSchema, } from "../schemas/product.schema.js";
+import { adminProductsQuerySchema, createProductSchema, storeProductsQuerySchema, updateProductSchema, } from "../schemas/product.schema.js";
 import { createProduct, getActiveProductById, getActiveProducts, getProductById, getProducts, updateProduct, getVariantsByProductId, } from "../services/product.service.js";
 export async function handleGetActiveProducts(req, res, next) {
     try {
-        const products = await getActiveProducts();
+        const result = storeProductsQuerySchema.safeParse(req.query);
+        if (!result.success) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid product query parameters",
+                errors: result.error.flatten().fieldErrors,
+            });
+            return;
+        }
+        const products = await getActiveProducts(result.data);
         res.status(200).json({
             success: true,
             data: products,

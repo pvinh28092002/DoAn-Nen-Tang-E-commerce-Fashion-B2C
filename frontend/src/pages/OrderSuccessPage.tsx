@@ -85,6 +85,10 @@ export default function OrderSuccessPage() {
     timeStyle: "short",
   });
 
+  const areaLine = [order.ward, order.district, order.city]
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
       {/* Confirmation */}
@@ -118,9 +122,7 @@ export default function OrderSuccessPage() {
             <p className="font-medium">{order.recipient}</p>
             <p className="text-neutral-600">{order.phone}</p>
             <p className="text-neutral-600">{order.address}</p>
-            <p className="text-neutral-600">
-              {order.ward}, {order.district}, {order.city}
-            </p>
+            <p className="text-neutral-600">{areaLine}</p>
           </div>
         </section>
 
@@ -203,8 +205,14 @@ export default function OrderSuccessPage() {
         </div>
       </section>
 
-      {/* Continue shopping */}
-      <div className="mt-12 text-center">
+      {/* Next actions */}
+      <div className="mt-12 flex flex-wrap justify-center gap-4">
+        <Link
+          to="/orders"
+          className="inline-block border border-neutral-900 px-8 py-3 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100"
+        >
+          View my orders
+        </Link>
         <Link
           to="/products"
           className="inline-block bg-neutral-900 px-8 py-3 text-sm font-medium text-white transition hover:bg-neutral-700"

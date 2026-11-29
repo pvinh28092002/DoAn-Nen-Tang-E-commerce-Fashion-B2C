@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useAuth } from "../../../context/AuthContext";
 import type { Product } from "../types";
 import { formatPrice } from "../utils";
 import { createCartItem } from "../../carts/api";
@@ -8,6 +10,10 @@ interface ProductCardProps {
 }
 
 const ProductSelector: React.FC<ProductCardProps> = ({ product }) => {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [selectedColor, setSelectedColor] = useState<string | null>(() => {
     const firstAvailable = product.variants.find(
       (variant) => variant.isActive && variant.stockQuantity > 0,
@@ -25,7 +31,7 @@ const ProductSelector: React.FC<ProductCardProps> = ({ product }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  // 1. Get colors that have at least one in-stock variant.
+  // 1. Get colors that have at least one in-stock active variant.
   const availableColors = Array.from(
     new Set(
       product.variants
@@ -56,11 +62,10 @@ const ProductSelector: React.FC<ProductCardProps> = ({ product }) => {
       variant.stockQuantity > 0,
   );
 
-  // Handle color selection.
-
   function handleColorChange(color: string) {
     const firstAvailableVariant = product.variants.find(
-      (variant) => variant.color === color && variant.stockQuantity > 0,
+      (variant) =>
+        variant.color === color && variant.isActive && variant.stockQuantity > 0,
     );
 
     setSelectedColor(color);
@@ -69,10 +74,15 @@ const ProductSelector: React.FC<ProductCardProps> = ({ product }) => {
     setError(null);
     setIsSuccess(false);
   }
-  // 6. Handle adding the selected variant to cart.
+
   async function handleAddToCart() {
+    if (!isAuthenticated) {
+      navigate("/login", { state: { from: location } });
+      return;
+    }
+
     if (!activeVariant) {
-      setError("Please select an available color and size.");
+      setError("Please select an available option.");
       return;
     }
 
@@ -87,51 +97,65 @@ const ProductSelector: React.FC<ProductCardProps> = ({ product }) => {
       });
 
       setIsSuccess(true);
-    } catch (error: unknown) {
+    } catch (err: unknown) {
       setError(
-        error instanceof Error ? error.message : "Could not add item to cart.",
+        err instanceof Error ? err.message : "Could not add item to cart.",
       );
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  return (
-    <div>
-      {/* Price */}
-      <p className="mt-2 text-neutral-500">
-        {activeVariant ? formatPrice(activeVariant.price) : "Price unavailable"}
-      </p>
-      {/* Colors */}
-      <div className="mb-4">
-        <span className="block font-semibold mb-2">Available Colors:</span>
+  const selectionLabel = activeVariant
+    ? [activeVariant.color, activeVariant.size].filter(Boolean).join(" / ") ||
+      activeVariant.sku
+    : null;
 
-        <div className="flex gap-2">
-          {availableColors.map((color) => (
-            <button
-              key={color}
-              type="button"
-              onClick={() => handleColorChange(color)}
-              aria-pressed={selectedColor === color}
-              className={`px-3 py-1 border rounded ${
-                selectedColor === color
-                  ? "border-black bg-black text-white"
-                  : "bg-gray-100 hover:bg-gray-200"
-              }`}
-            >
-              {color}
-            </button>
-          ))}
+  return (
+    <div className="mt-6 space-y-6">
+      {/* Price */}
+      <p className="text-lg font-medium text-[#20201e]">
+        {activeVariant
+          ? formatPrice(activeVariant.price)
+          : "Currently unavailable"}
+      </p>
+
+      {/* Colors */}
+      {availableColors.length > 0 && (
+        <div>
+          <span className="mb-2.5 block text-xs font-semibold uppercase tracking-[0.12em] text-neutral-500">
+            Color
+          </span>
+
+          <div className="flex flex-wrap gap-2">
+            {availableColors.map((color) => (
+              <button
+                key={color}
+                type="button"
+                onClick={() => handleColorChange(color)}
+                aria-pressed={selectedColor === color}
+                className={`border px-4 py-2 text-sm transition ${
+                  selectedColor === color
+                    ? "border-[#20201e] bg-[#20201e] text-white"
+                    : "border-neutral-200 bg-white text-[#20201e] hover:border-[#20201e]"
+                }`}
+              >
+                {color}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Sizes */}
-      <div className="mb-4">
-        <span className="block font-semibold mb-2">Available Sizes:</span>
+      {availableSizes.length > 0 && (
+        <div>
+          <span className="mb-2.5 block text-xs font-semibold uppercase tracking-[0.12em] text-neutral-500">
+            Size
+          </span>
 
-        <div className="flex gap-2">
-          {availableSizes.length > 0 ? (
-            availableSizes.map((size) => (
+          <div className="flex flex-wrap gap-2">
+            {availableSizes.map((size) => (
               <button
                 key={size}
                 type="button"
@@ -141,52 +165,58 @@ const ProductSelector: React.FC<ProductCardProps> = ({ product }) => {
                   setIsSuccess(false);
                 }}
                 aria-pressed={selectedSize === size}
-                className={`px-3 py-1 border rounded ${
+                className={`border px-4 py-2 text-sm transition ${
                   selectedSize === size
-                    ? "border-black bg-black text-white"
-                    : "bg-gray-100 hover:bg-gray-200"
+                    ? "border-[#20201e] bg-[#20201e] text-white"
+                    : "border-neutral-200 bg-white text-[#20201e] hover:border-[#20201e]"
                 }`}
               >
                 {size}
               </button>
-            ))
-          ) : (
-            <p className="text-sm text-neutral-500">
-              No available sizes for this color.
-            </p>
-          )}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Current selection */}
-      <div className="mb-4">
-        <p className="font-semibold">Current selection:</p>
-
-        {activeVariant ? (
+      <div className="text-sm text-neutral-500">
+        {selectionLabel ? (
           <p>
-            {activeVariant.color} / {activeVariant.size}
+            Selected:{" "}
+            <span className="font-medium text-[#20201e]">{selectionLabel}</span>
           </p>
         ) : (
-          <p className="text-neutral-500">Please select a color and size.</p>
+          <p>Out of stock.</p>
         )}
       </div>
 
       {/* Add to cart */}
-      <button
-        type="button"
-        disabled={isSubmitting || !activeVariant}
-        onClick={handleAddToCart}
-        className="px-5 py-3 bg-black text-white disabled:opacity-50"
-      >
-        {isSubmitting
-          ? "Adding to cart..."
-          : isSuccess
-            ? "Added ✓"
-            : "Add to cart"}
-      </button>
+      <div className="flex flex-wrap items-center gap-4">
+        <button
+          type="button"
+          disabled={isSubmitting || !activeVariant}
+          onClick={handleAddToCart}
+          className="min-h-12 bg-[#20201e] px-8 py-3 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isSubmitting
+            ? "Adding to cart..."
+            : isSuccess
+              ? "Added ✓"
+              : "Add to cart"}
+        </button>
+
+        {isSuccess && (
+          <Link
+            to="/cart"
+            className="text-sm font-medium underline underline-offset-4 transition hover:text-neutral-500"
+          >
+            View cart →
+          </Link>
+        )}
+      </div>
 
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
+        <p role="alert" className="text-sm text-red-600">
           {error}
         </p>
       )}
@@ -199,8 +229,12 @@ export default function PdpDetail({ product }: ProductCardProps) {
 
   return (
     <div className="product-detail">
-      <h1 className="text-2xl font-medium tracking-tight">{name}</h1>
-      <p className="mt-2 text-neutral-500">{description}</p>
+      <h1 className="font-display text-3xl font-semibold tracking-[-0.04em]">
+        {name}
+      </h1>
+      {description && (
+        <p className="mt-3 text-sm leading-6 text-neutral-500">{description}</p>
+      )}
       <ProductSelector product={product} />
     </div>
   );

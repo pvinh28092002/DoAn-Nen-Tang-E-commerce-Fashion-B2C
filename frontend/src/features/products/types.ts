@@ -1,5 +1,29 @@
 export type ProductStatus = "ACTIVE" | "INACTIVE" | "ARCHIVED";
 
+export type ProductSort =
+  | "newest"
+  | "price_asc"
+  | "price_desc"
+  | "name"
+  | "name_desc";
+
+export interface StoreProductsQuery {
+  page: number;
+  pageSize: number;
+  search?: string;
+  categoryId?: string;
+  sizes?: string[];
+  colors?: string[];
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: ProductSort;
+}
+
+export interface ProductFilterOptions {
+  sizes: string[];
+  colors: string[];
+}
+
 export interface AdminProductsQuery {
   page: number;
   pageSize: number;
@@ -14,6 +38,7 @@ export interface PaginatedProducts {
   pageSize: number;
   totalItems: number;
   totalPages: number;
+  availableFilters?: ProductFilterOptions;
 }
 
 export interface ProductVariant {

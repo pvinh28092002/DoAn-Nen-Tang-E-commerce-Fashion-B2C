@@ -13,6 +13,7 @@ import RegisterPage from "./pages/RegisterPage";
 import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import OrderSuccessPage from "./pages/OrderSuccessPage";
+import OrdersPage from "./pages/OrdersPage";
 import DashboardPage from "./pages/admin/DashboardPage";
 import CategoriesPage from "./pages/admin/CategoriesPage";
 import ProtectedRoute, {
@@ -20,7 +21,7 @@ import ProtectedRoute, {
 } from "./components/ProtectedRoute";
 import ProductsPage from "./pages/admin/ProductsPage";
 import ProductEditPage from "./pages/admin/ProductEditPage";
-import OrdersPage from "./pages/admin/OrdersPage";
+import AdminOrdersPage from "./pages/admin/OrdersPage";
 
 export default function App() {
   return (
@@ -36,6 +37,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="cart" element={<CartPage />} />
           <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="orders" element={<OrdersPage />} />
           <Route
             path="orders/:orderId/success"
             element={<OrderSuccessPage />}
@@ -50,7 +52,7 @@ export default function App() {
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="products/:productId" element={<ProductEditPage />} />
-          <Route path="orders" element={<OrdersPage />} />
+          <Route path="orders" element={<AdminOrdersPage />} />
         </Route>
       </Route>
 

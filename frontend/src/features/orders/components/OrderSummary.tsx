@@ -20,20 +20,29 @@ export default function OrderSummary({ items }: OrderSummaryProps) {
       <h2 className="mb-6 text-lg font-semibold">Order Summary</h2>
 
       <div className="space-y-4">
-        {items.map((item) => (
-          <div key={item.id} className="flex justify-between gap-4 text-sm">
-            <div>
-              <p className="font-medium">
-                {item.variant.color} / {item.variant.size}
-              </p>
-              <p className="text-neutral-500">Quantity: {item.quantity}</p>
-            </div>
+        {items.map((item) => {
+          const variantLabel = [item.variant.color, item.variant.size]
+            .filter(Boolean)
+            .join(" / ");
 
-            <p className="shrink-0">
-              {formatPrice(Number(item.variant.price) * item.quantity)}
-            </p>
-          </div>
-        ))}
+          return (
+            <div key={item.id} className="flex justify-between gap-4 text-sm">
+              <div>
+                <p className="font-medium">
+                  {item.variant.product?.name ?? "Product"}
+                </p>
+                {variantLabel && (
+                  <p className="text-neutral-500">{variantLabel}</p>
+                )}
+                <p className="text-neutral-500">Quantity: {item.quantity}</p>
+              </div>
+
+              <p className="shrink-0">
+                {formatPrice(Number(item.variant.price) * item.quantity)}
+              </p>
+            </div>
+          );
+        })}
       </div>
 
       <div className="my-6 border-t" />

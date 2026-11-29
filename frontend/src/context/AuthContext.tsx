@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const userData = await getCurrentUser();
       setUser(userData);
       return userData;
-    } catch (error) {
+    } catch {
       setUser(null); // If API fails (e.g., expired token), make sure user is logged out
       return null;
     } finally {
@@ -35,7 +35,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Run this automatically when the app first loads up in the browser
   useEffect(() => {
-    refreshUser();
+    let isActive = true;
+
+    async function loadUser() {
+      try {
+        const userData = await getCurrentUser();
+        if (isActive) setUser(userData);
+      } catch {
+        if (isActive) setUser(null);
+      } finally {
+        if (isActive) setLoading(false);
+      }
+    }
+
+    void loadUser();
+
+    return () => {
+      isActive = false;
+    };
   }, []);
 
   const logout = async () => {
@@ -66,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth(): AuthContextType {
   const context = useContext(AuthContext);
   if (context === undefined) {

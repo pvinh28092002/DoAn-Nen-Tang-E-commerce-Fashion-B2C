@@ -3,6 +3,7 @@ import type { CartItem } from "../types";
 import { formatPrice } from "../../../lib/format-price";
 import { deleteCartItem, updateCartItem } from "../api";
 import { useState } from "react";
+
 interface CartItemCardProps {
   item: CartItem;
   onRemoveSuccess: (itemId: string) => void;
@@ -26,7 +27,9 @@ export default function CartItemCard({
   const lineTotal = unitPrice * quantity;
   const reachesStockLimit = quantity >= variant.stockQuantity;
   const isUnavailable =
-    !variant.isActive || variant.product?.status === "INACTIVE" || variant.product?.status === "ARCHIVED";
+    !variant.isActive ||
+    variant.product?.status === "INACTIVE" ||
+    variant.product?.status === "ARCHIVED";
   const exceedsAvailableStock = quantity > variant.stockQuantity;
 
   async function handleRemoveItem() {
@@ -35,9 +38,9 @@ export default function CartItemCard({
       setError(null);
       await deleteCartItem(variant.id);
       onRemoveSuccess(item.id);
-    } catch (error: unknown) {
+    } catch (err: unknown) {
       setError(
-        error instanceof Error ? error.message : "Could not remove cart item.",
+        err instanceof Error ? err.message : "Could not remove cart item.",
       );
     } finally {
       setIsSubmitting(false);
@@ -54,14 +57,16 @@ export default function CartItemCard({
         quantity: newQuantity,
       });
       onQuantityChangeSuccess(item.id, newQuantity);
-    } catch (error: unknown) {
+    } catch (err: unknown) {
       setError(
-        error instanceof Error ? error.message : "Could not remove to cart in.",
+        err instanceof Error ? err.message : "Could not update item quantity.",
       );
     } finally {
       setIsSubmitting(false);
     }
   }
+
+  const variantLabel = [variant.color, variant.size].filter(Boolean).join(" / ");
 
   return (
     <article className="flex gap-4 border-b border-neutral-200 py-6">
@@ -70,7 +75,7 @@ export default function CartItemCard({
         {imageUrl ? (
           <img
             src={imageUrl}
-            alt={`${variant.color} ${variant.size}`}
+            alt={variantLabel || variant.product?.name || "Product"}
             loading="lazy"
             className="h-full w-full object-cover"
           />
@@ -87,9 +92,9 @@ export default function CartItemCard({
       <div className="flex flex-1 flex-col justify-between">
         <div className="flex justify-between gap-4">
           <div>
-            {/* Later: show the product name here once the backend sends it */}
             <h3 className="font-medium tracking-tight">
-              {variant.product?.name ?? "Product"} · {variant.color} / {variant.size}
+              {variant.product?.name ?? "Product"}
+              {variantLabel ? ` · ${variantLabel}` : ""}
             </h3>
             <p className="mt-1 text-xs text-neutral-500">SKU: {variant.sku}</p>
             <p className="mt-1 text-sm text-neutral-500">
@@ -110,7 +115,7 @@ export default function CartItemCard({
                 disabled={quantity <= 1 || isSubmitting || isUnavailable}
                 className="h-9 w-9 text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
                 onClick={() => {
-                  handleUpdateItemQuantity(quantity - 1);
+                  void handleUpdateItemQuantity(quantity - 1);
                 }}
               >
                 −
@@ -127,9 +132,9 @@ export default function CartItemCard({
               <button
                 type="button"
                 aria-label="Increase quantity"
-                className="h-9 w-9 text-neutral-700 hover:bg-neutral-100"
+                className="h-9 w-9 text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
                 onClick={() => {
-                  handleUpdateItemQuantity(quantity + 1);
+                  void handleUpdateItemQuantity(quantity + 1);
                 }}
                 disabled={reachesStockLimit || isSubmitting || isUnavailable}
               >
@@ -140,7 +145,7 @@ export default function CartItemCard({
             <button
               type="button"
               className="text-sm text-neutral-500 underline hover:text-neutral-900"
-              onClick={handleRemoveItem}
+              onClick={() => void handleRemoveItem()}
               disabled={isSubmitting}
             >
               Remove
@@ -163,9 +168,10 @@ export default function CartItemCard({
               Maximum available quantity reached.
             </p>
           )}
+
+          {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
         </div>
       </div>
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
     </article>
   );
 }

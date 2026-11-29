@@ -7,12 +7,37 @@ import type {
   Product,
   PaginatedProducts,
   ProductVariant,
+  StoreProductsQuery,
   UpdateProductInput,
   UpdateProductVariantInput,
 } from "./types";
 
-export async function getActiveProducts(): Promise<Product[]> {
-  const response = await apiRequest<ApiResponse<Product[]>>("/products");
+export async function getActiveProducts(
+  query: StoreProductsQuery,
+): Promise<PaginatedProducts> {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  });
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.categoryId) params.set("categoryId", query.categoryId);
+  if (query.sizes && query.sizes.length > 0) {
+    params.set("sizes", query.sizes.join(","));
+  }
+  if (query.colors && query.colors.length > 0) {
+    params.set("colors", query.colors.join(","));
+  }
+  if (query.minPrice !== undefined) {
+    params.set("minPrice", String(query.minPrice));
+  }
+  if (query.maxPrice !== undefined) {
+    params.set("maxPrice", String(query.maxPrice));
+  }
+  if (query.sort) params.set("sort", query.sort);
+
+  const response = await apiRequest<ApiResponse<PaginatedProducts>>(
+    `/products?${params.toString()}`,
+  );
   if (!response.success) {
     throw new Error("Failed to fetch active products");
   }

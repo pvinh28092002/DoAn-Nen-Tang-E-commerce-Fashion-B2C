@@ -1,6 +1,7 @@
 import {
   adminProductsQuerySchema,
   createProductSchema,
+  storeProductsQuerySchema,
   updateProductSchema,
 } from "../schemas/product.schema.js";
 
@@ -21,7 +22,17 @@ export async function handleGetActiveProducts(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const products = await getActiveProducts();
+    const result = storeProductsQuerySchema.safeParse(req.query);
+    if (!result.success) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid product query parameters",
+        errors: result.error.flatten().fieldErrors,
+      });
+      return;
+    }
+
+    const products = await getActiveProducts(result.data);
     res.status(200).json({
       success: true,
       data: products,

@@ -1,6 +1,7 @@
 //src/layouts/StoreLayout.tsx
 import { Link, Outlet } from "react-router";
 import { useAuth } from "../context/AuthContext";
+
 const navigation = [
   { label: "Home", to: "/" },
   { label: "Shop", to: "/products" },
@@ -8,7 +9,7 @@ const navigation = [
 ];
 
 export default function StoreLayout() {
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
 
   return (
     <div className="min-h-screen bg-white text-[#20201e]">
@@ -34,24 +35,38 @@ export default function StoreLayout() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-5 text-sm font-medium">
+          <div className="flex items-center gap-4 text-sm font-medium sm:gap-5">
             {isAuthenticated ? (
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="hidden transition hover:text-neutral-500 sm:block"
-              >
-                Logout
-              </button>
-            ) : (
               <>
+                {user?.role === "ADMIN" && (
+                  <Link
+                    to="/admin"
+                    className="transition hover:text-neutral-500"
+                  >
+                    Admin
+                  </Link>
+                )}
                 <Link
-                  to="/login"
-                  className="hidden transition hover:text-neutral-500 sm:block"
+                  to="/orders"
+                  className="transition hover:text-neutral-500"
                 >
-                  Account
+                  Orders
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="transition hover:text-neutral-500"
+                >
+                  Logout
+                </button>
               </>
+            ) : (
+              <Link
+                to="/login"
+                className="transition hover:text-neutral-500"
+              >
+                Account
+              </Link>
             )}
 
             <Link
@@ -84,7 +99,7 @@ export default function StoreLayout() {
         <Outlet />
       </main>
 
-      <footer className="mt-20 bg-[#20201e] text-white">
+      <footer className="bg-[#20201e] text-white">
         <div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 md:grid-cols-2 md:px-8">
           <div>
             <Link

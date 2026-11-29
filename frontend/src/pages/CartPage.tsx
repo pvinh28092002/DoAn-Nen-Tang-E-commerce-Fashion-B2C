@@ -36,6 +36,7 @@ export default function CartPage() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const navigate = useNavigate();
 
@@ -59,6 +60,14 @@ export default function CartPage() {
   const itemsCount = cartItems.reduce(
     (count, item) => count + item.quantity,
     0,
+  );
+
+  const hasUnavailableItems = cartItems.some(
+    (item) =>
+      !item.variant.isActive ||
+      item.variant.product?.status === "INACTIVE" ||
+      item.variant.product?.status === "ARCHIVED" ||
+      item.quantity > item.variant.stockQuantity,
   );
 
   const shippingFee = 90000;
@@ -97,7 +106,7 @@ export default function CartPage() {
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [refreshKey]);
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -111,7 +120,8 @@ export default function CartPage() {
         <div className="py-16 text-center">
           <p className="text-red-600">{error}</p>
           <button
-            onClick={() => window.location.reload()}
+            type="button"
+            onClick={() => setRefreshKey((count) => count + 1)}
             className="mt-5 border border-black px-6 py-3 text-sm"
           >
             Try again
@@ -179,16 +189,19 @@ export default function CartPage() {
               </div>
 
               <button
+                type="button"
                 onClick={() => navigate("/checkout")}
-                disabled={cartItems.length === 0}
+                disabled={cartItems.length === 0 || hasUnavailableItems}
                 className="mt-7 w-full bg-black px-6 py-4 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Proceed to Checkout
               </button>
 
-              <p className="mt-4 text-center text-xs text-neutral-400">
-                Shipping fee is calculated at checkout.
-              </p>
+              {hasUnavailableItems && (
+                <p className="mt-4 text-center text-xs text-red-600">
+                  Remove or adjust unavailable items to proceed to checkout.
+                </p>
+              )}
             </aside>
           </div>
         </>
