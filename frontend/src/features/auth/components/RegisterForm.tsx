@@ -3,10 +3,12 @@ import { useState, type ChangeEvent, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
 import { registerUser } from "../api";
 import { useAuth } from "../../../context/AuthContext";
+import { useLanguage } from "../../../context/LanguageContext";
 
 export default function RegisterForm() {
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
+  const { t } = useLanguage();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -29,7 +31,7 @@ export default function RegisterForm() {
       formData.email.trim() === "" ||
       formData.password === ""
     ) {
-      setError("All fields are required.");
+      setError(t.auth.allFieldsRequired);
       return;
     }
 
@@ -40,7 +42,7 @@ export default function RegisterForm() {
       await refreshUser();
       navigate("/");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not register.");
+      setError(err instanceof Error ? err.message : t.auth.registerError);
     } finally {
       setIsSubmitting(false);
     }
@@ -50,7 +52,7 @@ export default function RegisterForm() {
     <form className="space-y-4" onSubmit={handleFormSubmit}>
       <div>
         <label htmlFor="name" className="block text-sm font-medium">
-          Username
+          {t.auth.username}
         </label>
         <input
           id="name"
@@ -65,7 +67,7 @@ export default function RegisterForm() {
       </div>
       <div>
         <label htmlFor="email" className="block text-sm font-medium">
-          Email
+          {t.auth.email}
         </label>
         <input
           id="email"
@@ -80,7 +82,7 @@ export default function RegisterForm() {
 
       <div>
         <label htmlFor="password" className="block text-sm font-medium">
-          Password
+          {t.auth.password}
         </label>
         <input
           id="password"
@@ -104,7 +106,7 @@ export default function RegisterForm() {
         disabled={isSubmitting}
         className="w-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
       >
-        {isSubmitting ? "Registering..." : "Register"}
+        {isSubmitting ? t.auth.registering : t.auth.registerButton}
       </button>
     </form>
   );

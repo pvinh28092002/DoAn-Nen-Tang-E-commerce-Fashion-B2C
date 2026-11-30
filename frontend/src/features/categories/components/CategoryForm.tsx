@@ -1,8 +1,7 @@
 // src/features/categories/components/CategoryForm.tsx
 
-import { useState } from "react";
-import type { SubmitEvent } from "react";
-
+import { useState, type SubmitEvent } from "react";
+import { useLanguage } from "../../../context/LanguageContext";
 import type { Category, CategoryInput } from "../types";
 
 interface CategoryFormProps {
@@ -20,6 +19,7 @@ export default function CategoryForm({
   onSubmit,
   onCancel,
 }: CategoryFormProps) {
+  const { t } = useLanguage();
   const [formData, setFormData] = useState(() => ({
     name: category?.name ?? "",
     slug: category?.slug ?? "",
@@ -46,7 +46,9 @@ export default function CategoryForm({
         coverImage: formData.coverImage.trim(),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save category.");
+      setError(
+        err instanceof Error ? err.message : t.admin.categories.saveError,
+      );
     }
   };
 
@@ -66,7 +68,7 @@ export default function CategoryForm({
           htmlFor="category-name"
           className="mb-1 block text-sm font-medium text-gray-700"
         >
-          Category name
+          {t.admin.categories.nameLabel}
         </label>
         <input
           id="category-name"
@@ -74,7 +76,7 @@ export default function CategoryForm({
           onChange={(event) => updateField("name", event.target.value)}
           required
           className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-black"
-          placeholder="e.g. Men's Clothing"
+          placeholder={t.admin.categories.namePlaceholder}
         />
       </div>
 
@@ -83,7 +85,7 @@ export default function CategoryForm({
           htmlFor="category-slug"
           className="mb-1 block text-sm font-medium text-gray-700"
         >
-          Slug
+          {t.admin.categories.slugLabel}
         </label>
         <input
           id="category-slug"
@@ -91,7 +93,7 @@ export default function CategoryForm({
           onChange={(event) => updateField("slug", event.target.value)}
           required
           className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-black"
-          placeholder="mens-clothing"
+          placeholder={t.admin.categories.slugPlaceholder}
         />
       </div>
 
@@ -100,7 +102,7 @@ export default function CategoryForm({
           htmlFor="category-parent"
           className="mb-1 block text-sm font-medium text-gray-700"
         >
-          Parent category
+          {t.admin.categories.parentLabel}
         </label>
         <select
           id="category-parent"
@@ -108,7 +110,7 @@ export default function CategoryForm({
           onChange={(event) => updateField("parentId", event.target.value)}
           className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-black"
         >
-          <option value="">Root category</option>
+          <option value="">{t.admin.categories.rootCategory}</option>
           {availableParents.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
@@ -122,7 +124,7 @@ export default function CategoryForm({
           htmlFor="category-description"
           className="mb-1 block text-sm font-medium text-gray-700"
         >
-          Description
+          {t.admin.categories.descriptionLabel}
         </label>
         <textarea
           id="category-description"
@@ -130,7 +132,7 @@ export default function CategoryForm({
           onChange={(event) => updateField("description", event.target.value)}
           rows={3}
           className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-black"
-          placeholder="Describe this category..."
+          placeholder={t.admin.categories.descriptionPlaceholder}
         />
       </div>
 
@@ -139,7 +141,7 @@ export default function CategoryForm({
           htmlFor="category-cover"
           className="mb-1 block text-sm font-medium text-gray-700"
         >
-          Cover image URL
+          {t.admin.categories.coverUrlLabel}
         </label>
         <input
           id="category-cover"
@@ -158,7 +160,7 @@ export default function CategoryForm({
           disabled={submitting}
           className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
         >
-          Cancel
+          {t.common.cancel}
         </button>
 
         <button
@@ -167,10 +169,10 @@ export default function CategoryForm({
           className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
         >
           {submitting
-            ? "Saving..."
+            ? t.common.saving
             : category
-              ? "Save changes"
-              : "Create category"}
+              ? t.admin.categories.saveChanges
+              : t.admin.categories.createCategory}
         </button>
       </div>
     </form>

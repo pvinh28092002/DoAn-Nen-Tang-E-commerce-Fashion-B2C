@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router";
-
+import { useLanguage } from "../context/LanguageContext";
 import { getCurrentCart } from "../features/carts/api";
 import type { CartItem } from "../features/carts/types";
 import CartItemCard from "../features/carts/components/CartItemCard";
@@ -33,6 +33,7 @@ function CartSkeleton() {
 }
 
 export default function CartPage() {
+  const { t } = useLanguage();
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -88,11 +89,7 @@ export default function CartPage() {
         }
       } catch (err: unknown) {
         if (isActive) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Something went wrong while loading your cart.",
-          );
+          setError(err instanceof Error ? err.message : "__FALLBACK__");
         }
       } finally {
         if (isActive) {
@@ -108,49 +105,51 @@ export default function CartPage() {
     };
   }, [refreshKey]);
 
+  const displayError = error === "__FALLBACK__" ? t.cart.loadError : error;
+
   return (
     <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="mb-10">
-        <h1 className="text-3xl font-semibold tracking-tight">Shopping Cart</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {t.cart.title}
+        </h1>
       </div>
 
       {isLoading ? (
         <CartSkeleton />
-      ) : error ? (
+      ) : displayError ? (
         <div className="py-16 text-center">
-          <p className="text-red-600">{error}</p>
+          <p className="text-red-600">{displayError}</p>
           <button
             type="button"
             onClick={() => setRefreshKey((count) => count + 1)}
             className="mt-5 border border-black px-6 py-3 text-sm"
           >
-            Try again
+            {t.common.tryAgain}
           </button>
         </div>
       ) : cartItems.length === 0 ? (
         <div className="py-20 text-center">
-          <h2 className="text-xl font-medium">Your cart is empty</h2>
-          <p className="mt-3 text-sm text-neutral-500">
-            Looks like you haven't added anything to your cart yet.
-          </p>
+          <h2 className="text-xl font-medium">{t.cart.emptyTitle}</h2>
+          <p className="mt-3 text-sm text-neutral-500">{t.cart.emptyDesc}</p>
           <Link
             to="/products"
             className="mt-7 inline-block bg-black px-8 py-3 text-sm text-white transition hover:bg-neutral-800"
           >
-            Explore products
+            {t.cart.exploreProducts}
           </Link>
         </div>
       ) : (
         <>
           <div className="mb-6 flex items-center justify-between border-b pb-4">
             <p className="text-sm text-neutral-500">
-              {itemsCount} {itemsCount === 1 ? "item" : "items"}
+              {t.common.itemsCount(itemsCount)}
             </p>
             <Link
               to="/products"
               className="text-sm underline underline-offset-4 hover:text-neutral-500"
             >
-              Continue shopping
+              {t.cart.continueShopping}
             </Link>
           </div>
 
@@ -167,22 +166,28 @@ export default function CartPage() {
             </section>
 
             <aside className="h-fit border border-neutral-200 p-6 lg:sticky lg:top-24">
-              <h2 className="mb-6 text-lg font-semibold">Order Summary</h2>
+              <h2 className="mb-6 text-lg font-semibold">
+                {t.cart.orderSummary}
+              </h2>
 
               <div className="space-y-4 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-neutral-500">Items ({itemsCount})</span>
+                  <span className="text-neutral-500">
+                    {t.cart.itemsLabel(itemsCount)}
+                  </span>
                   <span>{formatPrice(subtotal)}</span>
                 </div>
 
                 <div className="flex justify-between">
-                  <span className="text-neutral-500">Shipping fee</span>
+                  <span className="text-neutral-500">
+                    {t.cart.shippingFee}
+                  </span>
                   <span>{formatPrice(shippingFee)}</span>
                 </div>
 
                 <div className="border-t border-neutral-200 pt-4">
                   <div className="flex justify-between text-base font-semibold">
-                    <span>Total</span>
+                    <span>{t.cart.total}</span>
                     <span>{formatPrice(total)}</span>
                   </div>
                 </div>
@@ -194,12 +199,12 @@ export default function CartPage() {
                 disabled={cartItems.length === 0 || hasUnavailableItems}
                 className="mt-7 w-full bg-black px-6 py-4 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Proceed to Checkout
+                {t.cart.proceedToCheckout}
               </button>
 
               {hasUnavailableItems && (
                 <p className="mt-4 text-center text-xs text-red-600">
-                  Remove or adjust unavailable items to proceed to checkout.
+                  {t.cart.unavailableCheckoutHint}
                 </p>
               )}
             </aside>

@@ -1,3 +1,5 @@
+import { useLanguage } from "../../../context/LanguageContext";
+
 interface StorePaginationProps {
   page: number;
   pageSize: number;
@@ -43,6 +45,8 @@ export default function StorePagination({
   totalPages,
   onPageChange,
 }: StorePaginationProps) {
+  const { t } = useLanguage();
+
   if (totalItems === 0 || totalPages <= 1) {
     return null;
   }
@@ -53,11 +57,11 @@ export default function StorePagination({
 
   return (
     <nav
-      aria-label="Product pagination"
+      aria-label="Pagination"
       className="mt-14 flex flex-col items-center justify-between gap-5 border-t border-neutral-200 pt-8 sm:flex-row"
     >
       <p className="text-sm text-neutral-500">
-        Showing {firstItem}–{lastItem} of {totalItems} products
+        {t.pagination.showingProducts(firstItem, lastItem, totalItems)}
       </p>
 
       <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -67,7 +71,7 @@ export default function StorePagination({
           disabled={page <= 1}
           className="min-h-10 border border-neutral-200 px-3.5 text-sm font-medium text-neutral-700 transition hover:border-[#20201e] hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200"
         >
-          Previous
+          {t.pagination.previous}
         </button>
 
         {pageItems.map((item, index) =>
@@ -102,7 +106,7 @@ export default function StorePagination({
           disabled={page >= totalPages}
           className="min-h-10 border border-neutral-200 px-3.5 text-sm font-medium text-neutral-700 transition hover:border-[#20201e] hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200"
         >
-          Next
+          {t.pagination.next}
         </button>
       </div>
     </nav>

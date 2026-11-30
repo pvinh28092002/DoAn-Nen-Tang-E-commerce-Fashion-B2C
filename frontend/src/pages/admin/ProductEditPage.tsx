@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { useLanguage } from "../../context/LanguageContext";
 import ProductInformationForm from "../../features/products/components/ProductInformationForm";
 import ProductVariantEditor from "../../features/products/components/ProductVariantEditor";
-import ProductVariantForm, { type ProductVariantFormData } from "../../features/products/components/ProductVariantForm";
+import ProductVariantForm, {
+  type ProductVariantFormData,
+} from "../../features/products/components/ProductVariantForm";
 import {
   createProductVariant,
   getProductByIdAdmin,
@@ -18,6 +21,7 @@ import type {
 } from "../../features/products/types";
 
 export default function ProductEditPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const { productId } = useParams<{ productId: string }>();
   const [product, setProduct] = useState<Product | null>(null);
@@ -29,7 +33,7 @@ export default function ProductEditPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadProduct = useCallback(async () => {
-    if (!productId) throw new Error("Product ID is missing.");
+    if (!productId) throw new Error("__MISSING_ID__");
     const [productData, categoryData] = await Promise.all([
       getProductByIdAdmin(productId),
       getCategories(),
@@ -41,7 +45,9 @@ export default function ProductEditPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      productId ? getProductByIdAdmin(productId) : Promise.reject(new Error("Product ID is missing.")),
+      productId
+        ? getProductByIdAdmin(productId)
+        : Promise.reject(new Error("__MISSING_ID__")),
       getCategories(),
     ])
       .then(([productData, categoryData]) => {
@@ -52,7 +58,11 @@ export default function ProductEditPage() {
         }
       })
       .catch((loadError: unknown) => {
-        if (active) setError(loadError instanceof Error ? loadError.message : "Could not load product.");
+        if (active) {
+          setError(
+            loadError instanceof Error ? loadError.message : "__FALLBACK__",
+          );
+        }
       })
       .finally(() => {
         if (active) {
@@ -72,25 +82,41 @@ export default function ProductEditPage() {
     setIsSavingProduct(true);
     try {
       const updated = await updateProduct(product.id, input);
-      setProduct((current) => current ? { ...current, ...updated } : current);
-      setNotice("Product information saved.");
+      setProduct((current) => (current ? { ...current, ...updated } : current));
+      setNotice(t.admin.products.productSaved);
     } catch (saveError: unknown) {
-      setError(saveError instanceof Error ? saveError.message : "Could not save product information.");
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : t.admin.products.productSaveError,
+      );
     } finally {
       setIsSavingProduct(false);
     }
   }
 
-  async function handleVariantSave(id: string, input: UpdateProductVariantInput) {
+  async function handleVariantSave(
+    id: string,
+    input: UpdateProductVariantInput,
+  ) {
     const updated = await updateProductVariant(id, input);
-    setProduct((current) => current
-      ? { ...current, variants: current.variants.map((variant) => variant.id === id ? updated : variant) }
-      : current);
-    setNotice("Variant updated.");
+    setProduct((current) =>
+      current
+        ? {
+            ...current,
+            variants: current.variants.map((variant) =>
+              variant.id === id ? updated : variant,
+            ),
+          }
+        : current,
+    );
+    setNotice(t.admin.products.variantUpdated);
     setError(null);
   }
 
-  async function handleAddVariant(input: ProductVariantFormData): Promise<boolean> {
+  async function handleAddVariant(
+    input: ProductVariantFormData,
+  ): Promise<boolean> {
     if (!product) return false;
     const created = await createProductVariant({
       productId: product.id,
@@ -101,22 +127,61 @@ export default function ProductEditPage() {
       stock: input.stock,
       images: input.images,
     });
-    setProduct((current) => current ? { ...current, variants: [...current.variants, created] } : current);
-    setNotice("Variant added.");
+    setProduct((current) =>
+      current
+        ? { ...current, variants: [...current.variants, created] }
+        : current,
+    );
+    setNotice(t.admin.products.variantAdded);
     setError(null);
     return true;
   }
 
+  const displayError =
+    error === "__MISSING_ID__"
+      ? t.admin.products.missingProductId
+      : error === "__FALLBACK__"
+        ? t.admin.products.loadProductError
+        : error;
+
   if (isLoading || loadedProductId !== productId) {
-    return <p className="p-6 text-sm text-gray-500" role="status">Loading product...</p>;
+    return (
+      <p className="p-6 text-sm text-gray-500" role="status">
+        {t.admin.products.loadingProduct}
+      </p>
+    );
   }
 
-  if (error && !product) {
+  if (displayError && !product) {
     return (
       <section className="space-y-4 p-6">
-        <Link to="/admin/products" className="text-sm underline">Back to products</Link>
-        <p role="alert" className="rounded-md bg-red-50 p-4 text-sm text-red-700">{error}</p>
-        <button type="button" onClick={() => { setIsLoading(true); void loadProduct().catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "Could not load product.")).finally(() => setIsLoading(false)); }} className="rounded-md border px-4 py-2 text-sm">Try again</button>
+        <Link to="/admin/products" className="text-sm underline">
+          {t.admin.products.backToProductsLink}
+        </Link>
+        <p
+          role="alert"
+          className="rounded-md bg-red-50 p-4 text-sm text-red-700"
+        >
+          {displayError}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setIsLoading(true);
+            void loadProduct()
+              .catch((loadError: unknown) =>
+                setError(
+                  loadError instanceof Error
+                    ? loadError.message
+                    : "__FALLBACK__",
+                ),
+              )
+              .finally(() => setIsLoading(false));
+          }}
+          className="rounded-md border px-4 py-2 text-sm"
+        >
+          {t.common.tryAgain}
+        </button>
       </section>
     );
   }
@@ -126,26 +191,50 @@ export default function ProductEditPage() {
   return (
     <section className="space-y-8">
       <header>
-        <Link to="/admin/products" className="text-sm text-gray-500 hover:text-black">← Products</Link>
+        <Link
+          to="/admin/products"
+          className="text-sm text-gray-500 hover:text-black"
+        >
+          {t.admin.products.backToProducts}
+        </Link>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold">Edit product</h1>
-            <p className="mt-1 text-sm text-gray-500">Update product details, variant availability, and stock.</p>
+            <h1 className="text-2xl font-semibold">
+              {t.admin.products.editTitle}
+            </h1>
+            <p className="mt-1 text-sm text-gray-500">
+              {t.admin.products.editSubtitle}
+            </p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-sm font-medium ${product.status === "ACTIVE" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-700"}`}>
-            {product.status}
+          <span
+            className={`rounded-full px-3 py-1 text-sm font-medium ${
+              product.status === "ACTIVE"
+                ? "bg-green-100 text-green-800"
+                : "bg-gray-100 text-gray-700"
+            }`}
+          >
+            {t.status.product[product.status]}
           </span>
         </div>
       </header>
 
-      {(error || notice) && (
-        <p role={error ? "alert" : "status"} className={`rounded-md p-3 text-sm ${error ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700"}`}>
-          {error ?? notice}
+      {(displayError || notice) && (
+        <p
+          role={displayError ? "alert" : "status"}
+          className={`rounded-md p-3 text-sm ${
+            displayError
+              ? "bg-red-50 text-red-700"
+              : "bg-green-50 text-green-700"
+          }`}
+        >
+          {displayError ?? notice}
         </p>
       )}
 
       <section className="rounded-lg border border-gray-200 bg-white p-5 sm:p-6">
-        <h2 className="mb-5 text-lg font-semibold">Product information</h2>
+        <h2 className="mb-5 text-lg font-semibold">
+          {t.admin.products.productInfoHeading}
+        </h2>
         <ProductInformationForm
           key={product.id}
           categories={categories}
@@ -159,30 +248,40 @@ export default function ProductEditPage() {
           onSubmit={handleProductSave}
           onCancel={() => navigate("/admin/products")}
           isSubmitting={isSavingProduct}
-          submitLabel="Save product"
+          submitLabel={t.admin.products.saveProduct}
         />
       </section>
 
       <section className="space-y-4">
         <div>
-          <h2 className="text-lg font-semibold">Variants and stock</h2>
+          <h2 className="text-lg font-semibold">
+            {t.admin.products.variantsAndStock}
+          </h2>
           <p className="mt-1 text-sm text-gray-500">
-            Edit variant details, set stock to an absolute quantity, or deactivate a variant to hide it from shoppers.
+            {t.admin.products.variantsAndStockSubtitle}
           </p>
         </div>
 
         {product.variants.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-sm text-gray-500">No variants yet.</p>
+          <p className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-sm text-gray-500">
+            {t.admin.products.noVariants}.
+          </p>
         ) : (
           <div className="space-y-3">
             {product.variants.map((variant) => (
-              <ProductVariantEditor key={variant.id} variant={variant} onSave={handleVariantSave} />
+              <ProductVariantEditor
+                key={variant.id}
+                variant={variant}
+                onSave={handleVariantSave}
+              />
             ))}
           </div>
         )}
 
         <div className="rounded-lg border border-gray-200 bg-white p-5 sm:p-6">
-          <h3 className="mb-4 font-semibold">Add variant</h3>
+          <h3 className="mb-4 font-semibold">
+            {t.admin.products.addVariantHeading}
+          </h3>
           <ProductVariantForm onAdd={handleAddVariant} />
         </div>
       </section>

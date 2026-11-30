@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLanguage } from "../../../context/LanguageContext";
 import ImageUploader from "../../uploads/components/ImageUploader";
 
 export interface ProductVariantFormData {
@@ -19,6 +20,7 @@ export default function ProductVariantForm({
   onAdd,
   disabled = false,
 }: ProductVariantFormProps) {
+  const { t } = useLanguage();
   const [size, setSize] = useState("");
   const [color, setColor] = useState("");
   const [sku, setSku] = useState("");
@@ -39,9 +41,7 @@ export default function ProductVariantForm({
       !Number.isInteger(numericStock) ||
       numericStock < 0
     ) {
-      setError(
-        "Enter a SKU, a price greater than zero, and a whole number stock value of zero or more.",
-      );
+      setError(t.admin.products.invalidVariantError);
       return;
     }
 
@@ -56,7 +56,7 @@ export default function ProductVariantForm({
         images,
       });
       if (!added) {
-        setError("This SKU is already in the variant list.");
+        setError(t.admin.products.duplicateSkuError);
         return;
       }
 
@@ -68,7 +68,11 @@ export default function ProductVariantForm({
       setStock("");
       setImages([]);
     } catch (addError: unknown) {
-      setError(addError instanceof Error ? addError.message : "Could not add variant.");
+      setError(
+        addError instanceof Error
+          ? addError.message
+          : t.admin.products.addVariantError,
+      );
     } finally {
       setIsAdding(false);
     }
@@ -76,20 +80,20 @@ export default function ProductVariantForm({
 
   return (
     <div className="space-y-4 rounded-lg border p-4">
-      <h3 className="font-semibold">New Variant</h3>
+      <h3 className="font-semibold">{t.admin.products.newVariant}</h3>
 
       <div>
-        <label>Size</label>
+        <label>{t.admin.products.sizeLabel}</label>
         <input
           value={size}
           onChange={(e) => setSize(e.target.value)}
           disabled={disabled || isAdding}
-          placeholder="e.g. M, L, XL"
+          placeholder={t.admin.products.sizePlaceholder}
         />
       </div>
 
       <div>
-        <label>Color</label>
+        <label>{t.admin.products.colorLabel}</label>
         <input
           value={color}
           onChange={(e) => setColor(e.target.value)}
@@ -98,7 +102,7 @@ export default function ProductVariantForm({
       </div>
 
       <div>
-        <label>SKU</label>
+        <label>{t.admin.products.skuLabel}</label>
         <input
           value={sku}
           onChange={(e) => setSku(e.target.value)}
@@ -108,7 +112,7 @@ export default function ProductVariantForm({
       </div>
 
       <div>
-        <label>Price (VND)</label>
+        <label>{t.admin.products.priceVnd}</label>
         <input
           type="number"
           min="0.01"
@@ -121,7 +125,7 @@ export default function ProductVariantForm({
       </div>
 
       <div>
-        <label>Stock</label>
+        <label>{t.admin.products.stockInputLabel}</label>
         <input
           type="number"
           min="0"
@@ -133,7 +137,7 @@ export default function ProductVariantForm({
         />
       </div>
 
-        <ImageUploader images={images} onChange={setImages} />
+      <ImageUploader images={images} onChange={setImages} />
 
       {error && (
         <p role="alert" className="text-sm text-red-600">
@@ -146,7 +150,7 @@ export default function ProductVariantForm({
         onClick={handleAdd}
         disabled={disabled || isAdding || !sku.trim() || !price || !stock}
       >
-        {isAdding ? "Adding..." : "Add Variant"}
+        {isAdding ? t.admin.products.adding : t.admin.products.addVariant}
       </button>
     </div>
   );

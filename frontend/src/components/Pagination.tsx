@@ -1,3 +1,5 @@
+import { useLanguage } from "../context/LanguageContext";
+
 interface PaginationProps {
   page: number;
   pageSize: number;
@@ -15,6 +17,7 @@ export default function Pagination({
   onPageChange,
   onPageSizeChange,
 }: PaginationProps) {
+  const { t } = useLanguage();
   const totalPages = Math.ceil(totalItems / pageSize);
   const firstItem = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastItem = Math.min(page * pageSize, totalItems);
@@ -22,7 +25,7 @@ export default function Pagination({
   return (
     <div className="flex flex-col gap-3 text-sm text-gray-600 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-2">
-        <label htmlFor="pagination-page-size">Rows per page</label>
+        <label htmlFor="pagination-page-size">{t.pagination.rowsPerPage}</label>
         <select
           id="pagination-page-size"
           value={pageSize}
@@ -35,14 +38,12 @@ export default function Pagination({
             </option>
           ))}
         </select>
-        <span>
-          Showing {firstItem}–{lastItem} of {totalItems}
-        </span>
+        <span>{t.pagination.showing(firstItem, lastItem, totalItems)}</span>
       </div>
 
       <div className="flex items-center justify-between gap-3 sm:justify-end">
         <span>
-          Page {totalPages === 0 ? 0 : page} of {totalPages}
+          {t.pagination.pageOf(totalPages === 0 ? 0 : page, totalPages)}
         </span>
         <div className="flex gap-2">
           <button
@@ -51,7 +52,7 @@ export default function Pagination({
             disabled={page <= 1}
             className="rounded-md border border-gray-300 px-3 py-1.5 text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Previous
+            {t.pagination.previous}
           </button>
           <button
             type="button"
@@ -59,7 +60,7 @@ export default function Pagination({
             disabled={page >= totalPages}
             className="rounded-md border border-gray-300 px-3 py-1.5 text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Next
+            {t.pagination.next}
           </button>
         </div>
       </div>

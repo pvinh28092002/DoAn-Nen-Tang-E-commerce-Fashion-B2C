@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useLanguage } from "../../../context/LanguageContext";
 import type { Category } from "../../categories/types";
 
 export interface DisplayCategory {
@@ -71,6 +72,7 @@ export default function ProductFilterSidebar({
   onClearAll,
   showHeading = true,
 }: ProductFilterSidebarProps) {
+  const { t } = useLanguage();
   const [minInput, setMinInput] = useState(minPrice);
   const [maxInput, setMaxInput] = useState(maxPrice);
   const [prevMin, setPrevMin] = useState(minPrice);
@@ -90,14 +92,16 @@ export default function ProductFilterSidebar({
     <div className="text-[#20201e]">
       {showHeading && (
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-medium tracking-tight">Filter</h2>
+          <h2 className="text-base font-medium tracking-tight">
+            {t.plp.filter}
+          </h2>
           {hasActiveFilters && (
             <button
               type="button"
               onClick={onClearAll}
               className="text-xs text-neutral-500 underline underline-offset-4 transition hover:text-black"
             >
-              Clear all
+              {t.plp.clearAll}
             </button>
           )}
         </div>
@@ -110,12 +114,12 @@ export default function ProductFilterSidebar({
             onClick={onClearAll}
             className="text-xs text-neutral-500 underline underline-offset-4 transition hover:text-black"
           >
-            Clear all
+            {t.plp.clearAll}
           </button>
         </div>
       )}
 
-      <FilterSection title="Shop">
+      <FilterSection title={t.plp.shop}>
         <ul className="space-y-2 text-sm">
           <li>
             <button
@@ -127,7 +131,7 @@ export default function ProductFilterSidebar({
                   : "text-neutral-500 hover:text-[#20201e]"
               }`}
             >
-              All
+              {t.plp.all}
             </button>
           </li>
           {categories.map(({ category, depth }) => {
@@ -153,7 +157,7 @@ export default function ProductFilterSidebar({
         </ul>
       </FilterSection>
 
-      <FilterSection title="Size">
+      <FilterSection title={t.plp.size}>
         {availableSizes.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {availableSizes.map((size) => {
@@ -176,11 +180,11 @@ export default function ProductFilterSidebar({
             })}
           </div>
         ) : (
-          <p className="text-xs text-neutral-400">No sizes available</p>
+          <p className="text-xs text-neutral-400">{t.plp.noSizes}</p>
         )}
       </FilterSection>
 
-      <FilterSection title="Color">
+      <FilterSection title={t.plp.color}>
         {availableColors.length > 0 ? (
           <ul className="space-y-2 text-sm">
             {availableColors.map((color) => {
@@ -216,11 +220,11 @@ export default function ProductFilterSidebar({
             })}
           </ul>
         ) : (
-          <p className="text-xs text-neutral-400">No colors available</p>
+          <p className="text-xs text-neutral-400">{t.plp.noColors}</p>
         )}
       </FilterSection>
 
-      <FilterSection title="Price">
+      <FilterSection title={t.plp.price}>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -231,7 +235,7 @@ export default function ProductFilterSidebar({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label htmlFor="filter-min-price" className="sr-only">
-                Minimum price
+                {t.plp.minPricePlaceholder}
               </label>
               <input
                 id="filter-min-price"
@@ -240,14 +244,14 @@ export default function ProductFilterSidebar({
                 inputMode="numeric"
                 value={minInput}
                 onChange={(event) => setMinInput(event.target.value)}
-                placeholder="Min (₫)"
+                placeholder={t.plp.minPricePlaceholder}
                 className="w-full border border-neutral-200 bg-white px-2.5 py-2 text-xs text-[#20201e] placeholder:text-neutral-400 focus:border-[#20201e] focus:outline-none"
               />
             </div>
 
             <div>
               <label htmlFor="filter-max-price" className="sr-only">
-                Maximum price
+                {t.plp.maxPricePlaceholder}
               </label>
               <input
                 id="filter-max-price"
@@ -256,7 +260,7 @@ export default function ProductFilterSidebar({
                 inputMode="numeric"
                 value={maxInput}
                 onChange={(event) => setMaxInput(event.target.value)}
-                placeholder="Max (₫)"
+                placeholder={t.plp.maxPricePlaceholder}
                 className="w-full border border-neutral-200 bg-white px-2.5 py-2 text-xs text-[#20201e] placeholder:text-neutral-400 focus:border-[#20201e] focus:outline-none"
               />
             </div>
@@ -266,7 +270,7 @@ export default function ProductFilterSidebar({
             type="submit"
             className="w-full border border-[#20201e] px-4 py-2 text-xs font-medium uppercase tracking-[0.1em] text-[#20201e] transition hover:bg-[#20201e] hover:text-white"
           >
-            Apply
+            {t.plp.apply}
           </button>
         </form>
       </FilterSection>

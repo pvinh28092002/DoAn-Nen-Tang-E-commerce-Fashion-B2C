@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLanguage } from "../../../context/LanguageContext";
 import type {
   CheckoutRequest,
   DeliveryAddress,
@@ -28,6 +29,7 @@ export default function CheckoutForm({
   isSubmitting,
   hasUnavailableItems = false,
 }: CheckoutFormProps) {
+  const { t } = useLanguage();
   const defaultAddress = addresses.find((address) => address.isDefault);
 
   const [useNewAddress, setUseNewAddress] = useState(addresses.length === 0);
@@ -66,7 +68,9 @@ export default function CheckoutForm({
     <form onSubmit={handleSubmit} className="space-y-8">
       {/* Delivery address */}
       <section>
-        <h2 className="mb-4 text-lg font-semibold">Delivery Information</h2>
+        <h2 className="mb-4 text-lg font-semibold">
+          {t.checkout.deliveryInfo}
+        </h2>
 
         {addresses.length > 0 && (
           <div className="mb-6 space-y-3">
@@ -90,11 +94,13 @@ export default function CheckoutForm({
                     {item.recipient} · {item.phone}
                   </p>
                   <p className="text-neutral-500">
-                    {item.address}, {item.ward}, {item.district}, {item.city}
+                    {[item.address, item.ward, item.district, item.city]
+                      .filter(Boolean)
+                      .join(", ")}
                   </p>
                   {item.isDefault && (
                     <span className="text-xs text-neutral-500">
-                      Default address
+                      {t.checkout.defaultAddress}
                     </span>
                   )}
                 </div>
@@ -106,7 +112,7 @@ export default function CheckoutForm({
               onClick={() => setUseNewAddress(true)}
               className="text-sm underline"
             >
-              + Use a new address
+              {t.checkout.useNewAddress}
             </button>
           </div>
         )}
@@ -114,7 +120,9 @@ export default function CheckoutForm({
         {useNewAddress && (
           <div className="space-y-4">
             <div>
-              <label className="mb-1 block text-sm">Recipient name</label>
+              <label className="mb-1 block text-sm">
+                {t.checkout.recipientName}
+              </label>
               <input
                 required
                 value={address.recipient}
@@ -122,36 +130,42 @@ export default function CheckoutForm({
                   handleAddressChange("recipient", e.target.value)
                 }
                 className="w-full border p-3"
-                placeholder="Full name"
+                placeholder={t.checkout.recipientPlaceholder}
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-sm">Phone number</label>
+              <label className="mb-1 block text-sm">
+                {t.checkout.phoneNumber}
+              </label>
               <input
                 required
                 type="tel"
                 value={address.phone}
                 onChange={(e) => handleAddressChange("phone", e.target.value)}
                 className="w-full border p-3"
-                placeholder="Phone number"
+                placeholder={t.checkout.phonePlaceholder}
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-sm">Street address</label>
+              <label className="mb-1 block text-sm">
+                {t.checkout.streetAddress}
+              </label>
               <input
                 required
                 value={address.address}
                 onChange={(e) => handleAddressChange("address", e.target.value)}
                 className="w-full border p-3"
-                placeholder="House number, street name"
+                placeholder={t.checkout.streetPlaceholder}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="mb-1 block text-sm">City / Province</label>
+                <label className="mb-1 block text-sm">
+                  {t.checkout.cityProvince}
+                </label>
                 <input
                   required
                   value={address.city}
@@ -161,7 +175,9 @@ export default function CheckoutForm({
               </div>
 
               <div>
-                <label className="mb-1 block text-sm">District</label>
+                <label className="mb-1 block text-sm">
+                  {t.checkout.district}
+                </label>
                 <input
                   required
                   value={address.district}
@@ -174,7 +190,9 @@ export default function CheckoutForm({
             </div>
 
             <div>
-              <label className="mb-1 block text-sm">Ward (optional)</label>
+              <label className="mb-1 block text-sm">
+                {t.checkout.wardOptional}
+              </label>
               <input
                 value={address.ward}
                 onChange={(e) => handleAddressChange("ward", e.target.value)}
@@ -188,7 +206,7 @@ export default function CheckoutForm({
                 checked={saveAddress}
                 onChange={(e) => setSaveAddress(e.target.checked)}
               />
-              Save this address to my account
+              {t.checkout.saveAddress}
             </label>
           </div>
         )}
@@ -196,7 +214,9 @@ export default function CheckoutForm({
 
       {/* Payment method */}
       <section>
-        <h2 className="mb-4 text-lg font-semibold">Payment Method</h2>
+        <h2 className="mb-4 text-lg font-semibold">
+          {t.checkout.paymentMethod}
+        </h2>
 
         <div className="space-y-3">
           <label className="flex cursor-pointer items-center gap-3 border p-4">
@@ -206,7 +226,7 @@ export default function CheckoutForm({
               checked={paymentMethod === "COD"}
               onChange={() => setPaymentMethod("COD")}
             />
-            <span className="text-sm">Cash on Delivery (COD)</span>
+            <span className="text-sm">{t.status.paymentMethod.COD}</span>
           </label>
 
           <label className="flex cursor-pointer items-center gap-3 border p-4">
@@ -216,21 +236,27 @@ export default function CheckoutForm({
               checked={paymentMethod === "BANK_TRANSFER"}
               onChange={() => setPaymentMethod("BANK_TRANSFER")}
             />
-            <span className="text-sm">Bank Transfer</span>
+            <span className="text-sm">
+              {t.status.paymentMethod.BANK_TRANSFER}
+            </span>
           </label>
         </div>
       </section>
 
       <button
         type="submit"
-        disabled={isSubmitting || hasUnavailableItems || (!useNewAddress && !selectedAddressId)}
+        disabled={
+          isSubmitting ||
+          hasUnavailableItems ||
+          (!useNewAddress && !selectedAddressId)
+        }
         className="w-full bg-black p-4 text-white disabled:opacity-50"
       >
         {isSubmitting
-          ? "Processing..."
+          ? t.checkout.processing
           : hasUnavailableItems
-            ? "Update your cart to continue"
-            : "Place Order"}
+            ? t.checkout.updateCartToContinue
+            : t.checkout.placeOrder}
       </button>
     </form>
   );

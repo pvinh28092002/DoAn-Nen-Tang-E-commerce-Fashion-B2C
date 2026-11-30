@@ -3,10 +3,12 @@ import { useState, type ChangeEvent, type SubmitEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { loginUser } from "../api";
 import { useAuth } from "../../../context/AuthContext";
+import { useLanguage } from "../../../context/LanguageContext";
 
 export default function LoginForm() {
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
+  const { t } = useLanguage();
   const location = useLocation();
 
   const [formData, setFormData] = useState({ email: "", password: "" });
@@ -22,7 +24,7 @@ export default function LoginForm() {
     e.preventDefault();
 
     if (formData.email.trim() === "" || formData.password === "") {
-      setError("Email and password are required.");
+      setError(t.auth.emailPasswordRequired);
       return;
     }
 
@@ -32,18 +34,22 @@ export default function LoginForm() {
       await loginUser(formData);
       const loggedInUser = await refreshUser();
       if (!loggedInUser) {
-        throw new Error("Could not load your account after logging in.");
+        throw new Error(t.auth.loadAccountError);
       }
 
-      const requestedPath = (location.state as { from?: { pathname?: string } } | null)
-        ?.from?.pathname;
+      const requestedPath = (
+        location.state as { from?: { pathname?: string } } | null
+      )?.from?.pathname;
       const isAdminPath = requestedPath?.startsWith("/admin");
-      const destination = requestedPath && (!isAdminPath || loggedInUser.role === "ADMIN")
-        ? requestedPath
-        : loggedInUser.role === "ADMIN" ? "/admin/" : "/";
+      const destination =
+        requestedPath && (!isAdminPath || loggedInUser.role === "ADMIN")
+          ? requestedPath
+          : loggedInUser.role === "ADMIN"
+            ? "/admin/"
+            : "/";
       navigate(destination, { replace: true });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not log in.");
+      setError(err instanceof Error ? err.message : t.auth.loginError);
     } finally {
       setIsSubmitting(false);
     }
@@ -52,7 +58,7 @@ export default function LoginForm() {
     <form className="space-y-4" onSubmit={handleFormSubmit}>
       <div>
         <label htmlFor="email" className="block text-sm font-medium">
-          Email
+          {t.auth.email}
         </label>
         <input
           id="email"
@@ -67,7 +73,7 @@ export default function LoginForm() {
 
       <div>
         <label htmlFor="password" className="block text-sm font-medium">
-          Password
+          {t.auth.password}
         </label>
         <input
           id="password"
@@ -91,7 +97,7 @@ export default function LoginForm() {
         disabled={isSubmitting}
         className="w-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
       >
-        {isSubmitting ? "Logging in..." : "Log in"}
+        {isSubmitting ? t.auth.loggingIn : t.auth.loginButton}
       </button>
     </form>
   );

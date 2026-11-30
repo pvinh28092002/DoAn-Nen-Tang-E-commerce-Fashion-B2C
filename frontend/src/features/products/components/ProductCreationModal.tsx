@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLanguage } from "../../../context/LanguageContext";
 import type { Category } from "../../categories/types";
 import {
   createProduct,
@@ -38,6 +39,7 @@ export default function ProductCreationModal({
   categories,
   onClose,
 }: ProductCreationModalProps) {
+  const { t } = useLanguage();
   const [step, setStep] = useState<1 | 2>(1);
   const [productId, setProductId] = useState<string | null>(null);
   const [productInput, setProductInput] = useState<CreateProductInput | null>(
@@ -56,7 +58,7 @@ export default function ProductCreationModal({
     );
     if (productId && unsavedVariants.length > 0) {
       const confirmed = window.confirm(
-        "This product has already been saved. Close and discard the unsaved variants? The product will remain in your catalog.",
+        t.admin.products.unsavedVariantsConfirm,
       );
       if (!confirmed) return;
     }
@@ -79,7 +81,7 @@ export default function ProductCreationModal({
       setError(
         submitError instanceof Error
           ? submitError.message
-          : "Could not save product information.",
+          : t.admin.products.saveProductError,
       );
     } finally {
       setIsSubmitting(false);
@@ -119,9 +121,9 @@ export default function ProductCreationModal({
             const message =
               createError instanceof Error
                 ? createError.message
-                : "request failed";
+                : t.admin.products.saveVariantsError;
             throw new Error(
-              `Could not save variant ${variant.sku}: ${message}`,
+              t.admin.products.variantSavePrefix(variant.sku, message),
               { cause: createError },
             );
           }
@@ -136,7 +138,7 @@ export default function ProductCreationModal({
       setError(
         submitError instanceof Error
           ? submitError.message
-          : "Could not save the variants. You can retry without recreating the product.",
+          : t.admin.products.saveVariantsError,
       );
     } finally {
       setIsSubmitting(false);
@@ -157,31 +159,31 @@ export default function ProductCreationModal({
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
             <h2 id="product-modal-title" className="text-xl font-semibold">
-              Create product
+              {t.admin.products.createTitle}
             </h2>
             <ol
-              aria-label="Creation steps"
+              aria-label={t.admin.products.createTitle}
               className="mt-4 grid grid-cols-2 gap-2 text-sm"
             >
               <li
                 aria-current={step === 1 ? "step" : undefined}
                 className={`rounded-md px-3 py-2 ${step === 1 ? "bg-black text-white" : "bg-gray-100 text-gray-600"}`}
               >
-                <span className="font-medium">Step 1</span>
-                <span className="ml-2">Product Information</span>
+                <span className="font-medium">{t.admin.products.step1}</span>
+                <span className="ml-2">{t.admin.products.step1Label}</span>
               </li>
               <li
                 aria-current={step === 2 ? "step" : undefined}
                 className={`rounded-md px-3 py-2 ${step === 2 ? "bg-black text-white" : "bg-gray-100 text-gray-600"}`}
               >
-                <span className="font-medium">Step 2</span>
-                <span className="ml-2">Product Variants</span>
+                <span className="font-medium">{t.admin.products.step2}</span>
+                <span className="ml-2">{t.admin.products.step2Label}</span>
               </li>
             </ol>
           </div>
           <button
             type="button"
-            aria-label="Close product creation"
+            aria-label={t.admin.products.closeCreation}
             onClick={closeModal}
             disabled={isSubmitting}
             className="rounded-md px-2 py-1 text-xl leading-none text-gray-500 hover:bg-gray-100 disabled:opacity-50"
@@ -208,7 +210,9 @@ export default function ProductCreationModal({
             onCancel={closeModal}
             isSubmitting={isSubmitting}
             submitLabel={
-              productId ? "Save changes and continue" : "Next: Variants"
+              productId
+                ? t.admin.products.saveAndContinue
+                : t.admin.products.nextVariants
             }
           />
         </div>

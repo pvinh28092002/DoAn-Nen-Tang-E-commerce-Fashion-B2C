@@ -1,21 +1,20 @@
 // src/pages/admin/CategoriesPage.tsx
 
 import { useEffect, useState } from "react";
-
+import { useLanguage } from "../../context/LanguageContext";
 import {
   createCategory,
   deleteCategory,
   getCategories,
   updateCategory,
 } from "../../features/categories/api";
-
 import type { Category, CategoryInput } from "../../features/categories/types";
-
 import CategoryTable from "../../features/categories/components/CategoryTable";
 import CategoryForm from "../../features/categories/components/CategoryForm";
 import Pagination from "../../components/Pagination";
 
 export default function CategoriesPage() {
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -23,6 +22,7 @@ export default function CategoriesPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(
@@ -43,25 +43,34 @@ export default function CategoriesPage() {
     currentPage * pageSize,
   );
 
-  const fetchCategories = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const data = await getCategories();
-      setCategories(data);
-    } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Failed to load categories.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    void fetchCategories();
-  }, []);
+    let isActive = true;
+
+    async function loadCategories() {
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await getCategories();
+        if (isActive) {
+          setCategories(data);
+        }
+      } catch (err) {
+        if (isActive) {
+          setError(err instanceof Error ? err.message : "__FALLBACK__");
+        }
+      } finally {
+        if (isActive) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadCategories();
+
+    return () => {
+      isActive = false;
+    };
+  }, [refreshKey]);
 
   const handleCreate = () => {
     setSelectedCategory(null);
@@ -92,7 +101,7 @@ export default function CategoriesPage() {
       setIsFormOpen(false);
       setSelectedCategory(null);
 
-      await fetchCategories();
+      setRefreshKey((count) => count + 1);
     } finally {
       setSubmitting(false);
     }
@@ -100,7 +109,7 @@ export default function CategoriesPage() {
 
   const handleDelete = async (category: Category) => {
     const confirmed = window.confirm(
-      `Are you sure you want to delete "${category.name}"?`,
+      t.admin.categories.deleteConfirm(category.name),
     );
 
     if (!confirmed) return;
@@ -108,21 +117,24 @@ export default function CategoriesPage() {
     try {
       setError(null);
       await deleteCategory(category.id);
-      await fetchCategories();
-    } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Failed to delete category.",
-      );
+      setRefreshKey((count) => count + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.admin.categories.deleteError);
     }
   };
+
+  const displayError =
+    error === "__FALLBACK__" ? t.admin.categories.loadError : error;
 
   return (
     <section>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Categories</h1>
+          <h1 className="text-2xl font-semibold text-gray-900">
+            {t.admin.categories.title}
+          </h1>
           <p className="mt-1 text-sm text-gray-500">
-            Manage your store's product categories.
+            {t.admin.categories.subtitle}
           </p>
         </div>
 
@@ -131,19 +143,19 @@ export default function CategoriesPage() {
           onClick={handleCreate}
           className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
         >
-          Add Category
+          {t.admin.categories.addCategory}
         </button>
       </div>
 
-      {error && (
+      {displayError && (
         <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
+          {displayError}
         </div>
       )}
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label className="sr-only" htmlFor="category-search">
-          Search categories
+          {t.admin.categories.searchLabel}
         </label>
         <input
           id="category-search"
@@ -153,25 +165,24 @@ export default function CategoriesPage() {
             setSearch(event.target.value);
             setPage(1);
           }}
-          placeholder="Search by category name or slug"
+          placeholder={t.admin.categories.searchPlaceholder}
           className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 sm:max-w-sm"
         />
         <p className="text-sm text-gray-500">
-          {filteredCategories.length}{" "}
-          {filteredCategories.length === 1 ? "category" : "categories"}
+          {t.common.categoriesCount(filteredCategories.length)}
         </p>
       </div>
 
       {loading ? (
         <div className="rounded-lg border border-gray-200 bg-white p-8 text-center text-gray-500">
-          Loading categories...
+          {t.admin.categories.loading}
         </div>
       ) : filteredCategories.length === 0 ? (
         <div className="rounded-lg border border-gray-200 bg-white p-8 text-center">
           <p className="text-gray-600">
             {categories.length === 0
-              ? "No categories found."
-              : "No categories match your search."}
+              ? t.admin.categories.noCategories
+              : t.admin.categories.noMatchingCategories}
           </p>
         </div>
       ) : (
@@ -200,12 +211,14 @@ export default function CategoriesPage() {
           <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-6">
               <h2 className="text-xl font-semibold text-gray-900">
-                {selectedCategory ? "Edit category" : "Create category"}
+                {selectedCategory
+                  ? t.admin.categories.editTitle
+                  : t.admin.categories.createTitle}
               </h2>
               <p className="mt-1 text-sm text-gray-500">
                 {selectedCategory
-                  ? "Update the category information."
-                  : "Add a new category to your store."}
+                  ? t.admin.categories.editSubtitle
+                  : t.admin.categories.createSubtitle}
               </p>
             </div>
 

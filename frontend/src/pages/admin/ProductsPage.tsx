@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { useLanguage } from "../../context/LanguageContext";
 import ProductTable from "../../features/products/components/ProductTable";
 import { getAllProductsAdmin } from "../../features/products/api";
 import { getCategories } from "../../features/categories/api";
@@ -10,11 +11,8 @@ import Pagination from "../../components/Pagination";
 
 const productStatuses: ProductStatus[] = ["ACTIVE", "INACTIVE", "ARCHIVED"];
 
-function formatStatus(value: ProductStatus) {
-  return value.charAt(0) + value.slice(1).toLowerCase();
-}
-
 export default function ProductsPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -43,9 +41,7 @@ export default function ProductsPage() {
       .catch((loadError: unknown) => {
         if (active) {
           setCategoriesError(
-            loadError instanceof Error
-              ? loadError.message
-              : "Failed to load categories.",
+            loadError instanceof Error ? loadError.message : "__FALLBACK__",
           );
         }
       })
@@ -82,9 +78,7 @@ export default function ProductsPage() {
         .catch((loadError: unknown) => {
           if (active) {
             setError(
-              loadError instanceof Error
-                ? loadError.message
-                : "Failed to load products.",
+              loadError instanceof Error ? loadError.message : "__FALLBACK__",
             );
           }
         })
@@ -99,14 +93,19 @@ export default function ProductsPage() {
     };
   }, [page, pageSize, search, categoryId, status, productsRefresh]);
 
+  const displayError =
+    error === "__FALLBACK__" ? t.admin.products.loadError : error;
+  const displayCategoriesError =
+    categoriesError === "__FALLBACK__"
+      ? t.admin.products.categoriesLoadError
+      : categoriesError;
+
   return (
     <div className="space-y-6 p-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Products</h1>
-          <p className="text-sm text-gray-500">
-            Manage products, variants, availability, and stock.
-          </p>
+          <h1 className="text-2xl font-semibold">{t.admin.products.title}</h1>
+          <p className="text-sm text-gray-500">{t.admin.products.subtitle}</p>
         </div>
         <button
           type="button"
@@ -114,14 +113,17 @@ export default function ProductsPage() {
           onClick={() => setShowForm(true)}
           disabled={categoriesLoading || categories.length === 0}
         >
-          Add Product
+          {t.admin.products.addProduct}
         </button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <label htmlFor="product-search" className="mb-1 block text-sm font-medium text-gray-700">
-            Search products
+          <label
+            htmlFor="product-search"
+            className="mb-1 block text-sm font-medium text-gray-700"
+          >
+            {t.admin.products.searchLabel}
           </label>
           <input
             id="product-search"
@@ -131,13 +133,16 @@ export default function ProductsPage() {
               setSearch(event.target.value);
               setPage(1);
             }}
-            placeholder="Product name or slug"
+            placeholder={t.admin.products.searchPlaceholder}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
           />
         </div>
         <div>
-          <label htmlFor="product-category-filter" className="mb-1 block text-sm font-medium text-gray-700">
-            Category
+          <label
+            htmlFor="product-category-filter"
+            className="mb-1 block text-sm font-medium text-gray-700"
+          >
+            {t.admin.products.categoryFilter}
           </label>
           <select
             id="product-category-filter"
@@ -149,7 +154,7 @@ export default function ProductsPage() {
             disabled={categoriesLoading || categories.length === 0}
             className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm disabled:bg-gray-100"
           >
-            <option value="">All categories</option>
+            <option value="">{t.admin.products.allCategories}</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
@@ -158,8 +163,11 @@ export default function ProductsPage() {
           </select>
         </div>
         <div>
-          <label htmlFor="product-status-filter" className="mb-1 block text-sm font-medium text-gray-700">
-            Status
+          <label
+            htmlFor="product-status-filter"
+            className="mb-1 block text-sm font-medium text-gray-700"
+          >
+            {t.admin.products.statusFilter}
           </label>
           <select
             id="product-status-filter"
@@ -170,19 +178,22 @@ export default function ProductsPage() {
             }}
             className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
           >
-            <option value="">All statuses</option>
+            <option value="">{t.admin.products.allStatuses}</option>
             {productStatuses.map((productStatus) => (
               <option key={productStatus} value={productStatus}>
-                {formatStatus(productStatus)}
+                {t.status.product[productStatus]}
               </option>
             ))}
           </select>
         </div>
       </div>
 
-      {categoriesError && (
-        <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-          <p>{categoriesError}</p>
+      {displayCategoriesError && (
+        <div
+          role="alert"
+          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+        >
+          <p>{displayCategoriesError}</p>
           <button
             type="button"
             onClick={() => {
@@ -192,20 +203,23 @@ export default function ProductsPage() {
             }}
             className="mt-2 underline"
           >
-            Try loading categories again
+            {t.admin.products.retryCategories}
           </button>
         </div>
       )}
 
-      {error && (
-        <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-          <p>{error}</p>
+      {displayError && (
+        <div
+          role="alert"
+          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+        >
+          <p>{displayError}</p>
           <button
             type="button"
             onClick={() => setProductsRefresh((refresh) => refresh + 1)}
             className="mt-2 underline"
           >
-            Try again
+            {t.common.tryAgain}
           </button>
         </div>
       )}
@@ -222,9 +236,9 @@ export default function ProductsPage() {
       )}
       {loading ? (
         <div className="py-10 text-center text-sm text-gray-500" role="status">
-          Loading products...
+          {t.admin.products.loading}
         </div>
-      ) : error ? null : (
+      ) : displayError ? null : (
         <>
           <ProductTable
             products={products}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLanguage } from "../../../context/LanguageContext";
 import type { Order, UpdateOrderStatusInput } from "../types";
 import { nextOrderStatuses, nextPaymentStatuses } from "../status-rules";
 import { formatPrice } from "../../../lib/format-price";
@@ -14,6 +15,7 @@ export default function OrderDetailModal({
   onClose,
   onUpdateStatus,
 }: OrderDetailModalProps) {
+  const { t } = useLanguage();
   const [isSaving, setIsSaving] = useState(false);
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,12 +27,12 @@ export default function OrderDetailModal({
     setNotice(null);
     try {
       await onUpdateStatus(order.id, input);
-      setNotice("Status updated successfully.");
+      setNotice(t.admin.orders.statusUpdated);
     } catch (saveError: unknown) {
       setError(
         saveError instanceof Error
           ? saveError.message
-          : "Failed to update order status.",
+          : t.admin.orders.updateFailed,
       );
     } finally {
       setIsSaving(false);
@@ -54,16 +56,16 @@ export default function OrderDetailModal({
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="order-detail-title" className="text-xl font-semibold">
-              Order details
+              {t.admin.orders.detailTitle}
             </h2>
             <p className="mt-1 break-all text-sm text-gray-500">
-              Order ID: {order.id}
+              {t.admin.orders.orderIdLabel}: {order.id}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close order details"
+            aria-label={t.admin.orders.closeDetails}
             className="rounded-md px-2 py-1 text-xl leading-none text-gray-500 hover:bg-gray-100"
           >
             ×
@@ -72,15 +74,15 @@ export default function OrderDetailModal({
 
         <dl className="mt-6 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-gray-500">Customer</dt>
+            <dt className="text-gray-500">{t.admin.orders.customer}</dt>
             <dd className="mt-1 font-medium">{order.recipient}</dd>
           </div>
           <div>
-            <dt className="text-gray-500">Phone</dt>
+            <dt className="text-gray-500">{t.admin.orders.phone}</dt>
             <dd className="mt-1 font-medium">{order.phone}</dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="text-gray-500">Delivery address</dt>
+            <dt className="text-gray-500">{t.admin.orders.deliveryAddress}</dt>
             <dd className="mt-1 font-medium">
               {[order.address, order.ward, order.district, order.city]
                 .filter(Boolean)
@@ -88,17 +90,15 @@ export default function OrderDetailModal({
             </dd>
           </div>
           <div>
-            <dt className="text-gray-500">Order status</dt>
-            <dd className="mt-1 font-medium">
-              {order.status.replaceAll("_", " ")}
-            </dd>
+            <dt className="text-gray-500">{t.admin.orders.orderStatus}</dt>
+            <dd className="mt-1 font-medium">{t.status.order[order.status]}</dd>
           </div>
           <div>
-            <dt className="text-gray-500">Payment</dt>
+            <dt className="text-gray-500">{t.admin.orders.payment}</dt>
             <dd className="mt-1 font-medium">
               {order.payment
-                ? `${order.payment.method.replaceAll("_", " ")} · ${order.paymentStatus}`
-                : "Payment record unavailable"}
+                ? `${t.status.paymentMethod[order.payment.method]} · ${t.status.payment[order.paymentStatus]}`
+                : t.admin.orders.paymentUnavailable}
             </dd>
           </div>
         </dl>
@@ -112,16 +112,20 @@ export default function OrderDetailModal({
               type="button"
               onClick={() => setIsEditingStatus((editing) => !editing)}
               disabled={isSaving || order.status === "CANCELLED"}
-              className="rounded-md border border-gray-300 px-3 py-2 w-full text-sm font-medium  text-white bg-black hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-md border border-gray-300 bg-black px-3 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isEditingStatus ? "Done" : "Update status"}
+              {isEditingStatus
+                ? t.admin.orders.done
+                : t.admin.orders.updateStatus}
             </button>
           </div>
 
           {isEditingStatus && order.status !== "CANCELLED" && (
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm">
-                <span className="mb-1 block text-gray-600">Order status</span>
+                <span className="mb-1 block text-gray-600">
+                  {t.admin.orders.orderStatus}
+                </span>
                 <select
                   value={order.status}
                   onChange={(event) =>
@@ -135,11 +139,11 @@ export default function OrderDetailModal({
                   className="w-full rounded-md border border-gray-300 bg-white p-2 text-gray-900 disabled:bg-gray-100"
                 >
                   <option value={order.status}>
-                    {order.status.replaceAll("_", " ")}
+                    {t.status.order[order.status]}
                   </option>
                   {availableOrderStatuses.map((status) => (
                     <option key={status} value={status}>
-                      {status.replaceAll("_", " ")}
+                      {t.status.order[status]}
                     </option>
                   ))}
                 </select>
@@ -148,7 +152,7 @@ export default function OrderDetailModal({
               {order.payment ? (
                 <label className="text-sm">
                   <span className="mb-1 block text-gray-600">
-                    Payment status
+                    {t.admin.orders.paymentStatus}
                   </span>
                   <select
                     value={order.paymentStatus}
@@ -162,19 +166,18 @@ export default function OrderDetailModal({
                     className="w-full rounded-md border border-gray-300 bg-white p-2 text-gray-900 disabled:bg-gray-100"
                   >
                     <option value={order.paymentStatus}>
-                      {order.paymentStatus.replaceAll("_", " ")}
+                      {t.status.payment[order.paymentStatus]}
                     </option>
                     {availablePaymentStatuses.map((status) => (
                       <option key={status} value={status}>
-                        {status.replaceAll("_", " ")}
+                        {t.status.payment[status]}
                       </option>
                     ))}
                   </select>
                 </label>
               ) : (
                 <p className="self-center text-sm text-gray-500">
-                  Payment status unavailable because this order has no payment
-                  record.
+                  {t.admin.orders.noPaymentRecord}
                 </p>
               )}
             </div>
@@ -182,7 +185,7 @@ export default function OrderDetailModal({
 
           {order.status === "CANCELLED" && (
             <p className="text-sm text-gray-500">
-              Status changes are unavailable for cancelled orders.
+              {t.admin.orders.cancelledNoChange}
             </p>
           )}
           {isEditingStatus &&
@@ -190,7 +193,7 @@ export default function OrderDetailModal({
             availableOrderStatuses.length === 0 &&
             availablePaymentStatuses.length === 0 && (
               <p className="text-sm text-gray-500">
-                No further status changes are available.
+                {t.admin.orders.noFurtherChanges}
               </p>
             )}
           {error && (
@@ -208,16 +211,16 @@ export default function OrderDetailModal({
         <section aria-labelledby="order-items-title" className="mt-6">
           <div className="mb-3 flex items-center justify-between">
             <h3 id="order-items-title" className="font-semibold">
-              Items
+              {t.admin.orders.itemsHeading}
             </h3>
             <span className="text-sm text-gray-500">
-              {order.items.length} {order.items.length === 1 ? "item" : "items"}
+              {t.common.itemsCount(order.items.length)}
             </span>
           </div>
 
           {order.items.length === 0 ? (
             <p className="rounded-md border border-dashed p-4 text-center text-sm text-gray-500">
-              No items were included in this order.
+              {t.admin.orders.noItems}
             </p>
           ) : (
             <ul className="space-y-3">
@@ -232,8 +235,13 @@ export default function OrderDetailModal({
                         {item.productName}
                       </h4>
                       <p className="mt-1 text-sm text-gray-600">
-                        Size: {item.size || "Not specified"} · Color:{" "}
-                        {item.color || "Not specified"}
+                        {t.orders.sizeLabel(
+                          item.size || t.admin.orders.notSpecified,
+                        )}{" "}
+                        ·{" "}
+                        {t.orders.colorLabel(
+                          item.color || t.admin.orders.notSpecified,
+                        )}
                       </p>
                       <p className="mt-1 break-all font-mono text-xs text-gray-500">
                         SKU: {item.sku}
@@ -241,13 +249,17 @@ export default function OrderDetailModal({
                     </div>
                     <div className="text-right text-sm">
                       <p className="font-medium">
-                        {formatPrice(item.price)} each
+                        {formatPrice(item.price)} / {t.admin.orders.each}
                       </p>
-                      <p className="mt-1 text-gray-600">Qty: {item.quantity}</p>
+                      <p className="mt-1 text-gray-600">
+                        {t.admin.orders.qty}: {item.quantity}
+                      </p>
                     </div>
                   </div>
                   <div className="mt-3 flex justify-between border-t border-gray-100 pt-3 text-sm">
-                    <span className="text-gray-500">Line total</span>
+                    <span className="text-gray-500">
+                      {t.admin.orders.lineTotal}
+                    </span>
                     <span className="font-semibold">
                       {formatPrice(Number(item.price) * item.quantity)}
                     </span>
@@ -259,7 +271,9 @@ export default function OrderDetailModal({
         </section>
 
         <div className="mt-5 flex items-center justify-between rounded-md bg-gray-50 p-4">
-          <span className="font-medium text-gray-700">Order total</span>
+          <span className="font-medium text-gray-700">
+            {t.admin.orders.orderTotal}
+          </span>
           <span className="text-lg font-semibold">
             {formatPrice(order.totalAmount)}
           </span>
@@ -270,9 +284,9 @@ export default function OrderDetailModal({
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="rounded-md  px-4 py-2 text-sm font-medium text-white bg-black hover:bg-gray-800 disabled:opacity-50"
+            className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
           >
-            {isSaving ? "Saving..." : "Close"}
+            {isSaving ? t.common.saving : t.admin.orders.close}
           </button>
         </div>
       </section>

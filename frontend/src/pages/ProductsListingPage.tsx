@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { useLanguage } from "../context/LanguageContext";
 import { getCategories } from "../features/categories/api";
 import type { Category } from "../features/categories/types";
 import { getActiveProducts } from "../features/products/api";
@@ -11,14 +12,6 @@ import StorePagination from "../features/products/components/StorePagination";
 import type { Product, ProductSort } from "../features/products/types";
 
 const PAGE_SIZE = 12;
-
-const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
-  { value: "newest", label: "Newest" },
-  { value: "price_asc", label: "Price Ascending" },
-  { value: "price_desc", label: "Price Descending" },
-  { value: "name", label: "Alphabetically A-Z" },
-  { value: "name_desc", label: "Alphabetically Z-A" },
-];
 
 function parsePage(raw: string | null): number {
   if (!raw) return 1;
@@ -86,7 +79,16 @@ function orderCategoriesHierarchically(
 }
 
 export default function ProductsListingPage() {
+  const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const sortOptions: { value: ProductSort; label: string }[] = [
+    { value: "newest", label: t.plp.sortNewest },
+    { value: "price_asc", label: t.plp.sortPriceAsc },
+    { value: "price_desc", label: t.plp.sortPriceDesc },
+    { value: "name", label: t.plp.sortNameAsc },
+    { value: "name_desc", label: t.plp.sortNameDesc },
+  ];
 
   const page = parsePage(searchParams.get("page"));
   const search = searchParams.get("search") ?? "";
@@ -344,9 +346,7 @@ export default function ProductsListingPage() {
       } catch (loadError: unknown) {
         if (isActive) {
           setError(
-            loadError instanceof Error
-              ? loadError.message
-              : "Something went wrong while loading products.",
+            loadError instanceof Error ? loadError.message : "__FALLBACK__",
           );
         }
       } finally {
@@ -373,6 +373,9 @@ export default function ProductsListingPage() {
     refreshKey,
     setSearchParams,
   ]);
+
+  const displayError =
+    error === "__FALLBACK__" ? t.plp.loadErrorFallback : error;
 
   const filterSidebarProps = {
     categories: orderedCategories,
@@ -402,12 +405,12 @@ export default function ProductsListingPage() {
         <ol className="flex items-center gap-2">
           <li>
             <Link to="/" className="transition hover:text-[#20201e]">
-              Trang chủ
+              {t.nav.home}
             </Link>
           </li>
           <li aria-hidden="true">/</li>
           <li className="text-[#20201e]" aria-current="page">
-            Sản Phẩm
+            {t.plp.title}
           </li>
         </ol>
       </nav>
@@ -423,13 +426,13 @@ export default function ProductsListingPage() {
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-4">
             <h1 className="font-display text-3xl font-semibold tracking-[-0.04em] text-[#20201e] md:text-4xl">
-              Sản Phẩm
+              {t.plp.title}
             </h1>
 
             <div className="flex items-center gap-4">
-              {!isLoading && !error && (
+              {!isLoading && !displayError && (
                 <p className="hidden text-xs text-neutral-500 sm:block">
-                  {totalItems} {totalItems === 1 ? "product" : "products"}
+                  {t.common.productsCount(totalItems)}
                 </p>
               )}
 
@@ -438,22 +441,24 @@ export default function ProductsListingPage() {
                 onClick={() => setIsMobileFilterOpen(true)}
                 className="border border-neutral-300 px-4 py-2 text-xs font-medium uppercase tracking-[0.1em] text-[#20201e] transition hover:border-[#20201e] lg:hidden"
               >
-                Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+                {activeFilterCount > 0
+                  ? t.plp.filterWithCount(activeFilterCount)
+                  : t.plp.filter}
               </button>
             </div>
           </div>
 
           {/* Horizontal Sorting Toolbar */}
           <div
-            aria-label="Sort products"
+            aria-label={t.plp.orderBy}
             className="mt-5 mb-8 flex items-center gap-5 overflow-x-auto border-y border-neutral-200 py-3 whitespace-nowrap"
           >
             <span className="shrink-0 text-xs font-medium uppercase tracking-[0.12em] text-neutral-500">
-              Order By:
+              {t.plp.orderBy}
             </span>
 
             <div className="flex items-center gap-5">
-              {SORT_OPTIONS.map((option) => {
+              {sortOptions.map((option) => {
                 const isSelected = sort === option.value;
                 return (
                   <button
@@ -477,7 +482,7 @@ export default function ProductsListingPage() {
           {isLoading && (
             <div
               className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10"
-              aria-label="Loading products"
+              aria-label={t.common.loading}
             >
               {Array.from({ length: 6 }, (_, index) => (
                 <div key={index}>
@@ -489,34 +494,36 @@ export default function ProductsListingPage() {
             </div>
           )}
 
-          {!isLoading && error && (
+          {!isLoading && displayError && (
             <div className="border border-red-200 bg-red-50 px-6 py-8">
               <h2 className="font-medium text-red-900">
-                Unable to load products
+                {t.plp.unableToLoad}
               </h2>
 
-              <p className="mt-2 text-sm text-red-700">{error}</p>
+              <p className="mt-2 text-sm text-red-700">{displayError}</p>
 
               <button
                 type="button"
                 onClick={() => setRefreshKey((count) => count + 1)}
                 className="mt-5 border border-red-300 px-5 py-2 text-sm font-medium text-red-900 hover:bg-red-100"
               >
-                Try again
+                {t.common.tryAgain}
               </button>
             </div>
           )}
 
-          {!isLoading && !error && products.length === 0 && (
+          {!isLoading && !displayError && products.length === 0 && (
             <div className="py-20 text-center">
               <h2 className="font-display text-2xl font-semibold">
-                {hasActiveFilters ? "No matching products" : "No products yet"}
+                {hasActiveFilters
+                  ? t.plp.noMatchingTitle
+                  : t.plp.noProductsTitle}
               </h2>
 
               <p className="mt-3 text-sm text-neutral-500">
                 {hasActiveFilters
-                  ? "Try adjusting or clearing your filters to see more products."
-                  : "Check back soon for our latest collection."}
+                  ? t.plp.noMatchingDesc
+                  : t.plp.noProductsDesc}
               </p>
 
               {hasActiveFilters && (
@@ -525,13 +532,13 @@ export default function ProductsListingPage() {
                   onClick={handleClearFilters}
                   className="mt-6 border border-[#20201e] px-6 py-2.5 text-sm font-medium text-[#20201e] transition hover:bg-[#20201e] hover:text-white"
                 >
-                  Clear filters
+                  {t.plp.clearFilters}
                 </button>
               )}
             </div>
           )}
 
-          {!isLoading && !error && products.length > 0 && (
+          {!isLoading && !displayError && products.length > 0 && (
             <>
               <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10">
                 {products.map((product) => (
@@ -556,7 +563,7 @@ export default function ProductsListingPage() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Filter products"
+          aria-label={t.plp.filter}
           className="fixed inset-0 z-40 flex lg:hidden"
         >
           <div
@@ -568,12 +575,12 @@ export default function ProductsListingPage() {
           <div className="relative z-10 flex h-full w-full max-w-xs flex-col bg-white">
             <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
               <h2 className="text-base font-medium tracking-tight text-[#20201e]">
-                Filter
+                {t.plp.filter}
               </h2>
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(false)}
-                aria-label="Close filters"
+                aria-label={t.plp.closeFilters}
                 className="px-2 py-1 text-xl leading-none text-neutral-500 hover:text-black"
               >
                 ×
@@ -593,7 +600,7 @@ export default function ProductsListingPage() {
                 onClick={() => setIsMobileFilterOpen(false)}
                 className="w-full bg-[#20201e] px-5 py-3 text-xs font-medium uppercase tracking-[0.12em] text-white transition hover:bg-neutral-800"
               >
-                Show results ({totalItems})
+                {t.plp.showResults(totalItems)}
               </button>
             </div>
           </div>

@@ -1,8 +1,9 @@
 // src/features/cart/components/CartItemCard.tsx
-import type { CartItem } from "../types";
+import { useState } from "react";
+import { useLanguage } from "../../../context/LanguageContext";
 import { formatPrice } from "../../../lib/format-price";
 import { deleteCartItem, updateCartItem } from "../api";
-import { useState } from "react";
+import type { CartItem } from "../types";
 
 interface CartItemCardProps {
   item: CartItem;
@@ -15,6 +16,7 @@ export default function CartItemCard({
   onRemoveSuccess,
   onQuantityChangeSuccess,
 }: CartItemCardProps) {
+  const { t } = useLanguage();
   const { variant, quantity } = item;
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,9 +41,7 @@ export default function CartItemCard({
       await deleteCartItem(variant.id);
       onRemoveSuccess(item.id);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Could not remove cart item.",
-      );
+      setError(err instanceof Error ? err.message : t.cart.removeError);
     } finally {
       setIsSubmitting(false);
     }
@@ -58,9 +58,7 @@ export default function CartItemCard({
       });
       onQuantityChangeSuccess(item.id, newQuantity);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Could not update item quantity.",
-      );
+      setError(err instanceof Error ? err.message : t.cart.updateQtyError);
     } finally {
       setIsSubmitting(false);
     }
@@ -75,7 +73,9 @@ export default function CartItemCard({
         {imageUrl ? (
           <img
             src={imageUrl}
-            alt={variantLabel || variant.product?.name || "Product"}
+            alt={
+              variantLabel || variant.product?.name || t.cart.fallbackProduct
+            }
             loading="lazy"
             className="h-full w-full object-cover"
           />
@@ -93,10 +93,12 @@ export default function CartItemCard({
         <div className="flex justify-between gap-4">
           <div>
             <h3 className="font-medium tracking-tight">
-              {variant.product?.name ?? "Product"}
+              {variant.product?.name ?? t.cart.fallbackProduct}
               {variantLabel ? ` · ${variantLabel}` : ""}
             </h3>
-            <p className="mt-1 text-xs text-neutral-500">SKU: {variant.sku}</p>
+            <p className="mt-1 text-xs text-neutral-500">
+              {t.cart.skuLabel(variant.sku)}
+            </p>
             <p className="mt-1 text-sm text-neutral-500">
               {formatPrice(unitPrice)}
             </p>
@@ -111,7 +113,7 @@ export default function CartItemCard({
             <div className="inline-flex items-center border border-neutral-300">
               <button
                 type="button"
-                aria-label="Decrease quantity"
+                aria-label={t.pdp.decreaseQuantity}
                 disabled={quantity <= 1 || isSubmitting || isUnavailable}
                 className="h-9 w-9 text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
                 onClick={() => {
@@ -123,7 +125,7 @@ export default function CartItemCard({
 
               <input
                 type="number"
-                aria-label="Quantity"
+                aria-label={t.orders.quantityLabel(quantity)}
                 value={quantity}
                 readOnly
                 className="h-9 w-12 border-x border-neutral-300 text-center text-sm outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -131,7 +133,7 @@ export default function CartItemCard({
 
               <button
                 type="button"
-                aria-label="Increase quantity"
+                aria-label={t.pdp.increaseQuantity}
                 className="h-9 w-9 text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
                 onClick={() => {
                   void handleUpdateItemQuantity(quantity + 1);
@@ -148,24 +150,22 @@ export default function CartItemCard({
               onClick={() => void handleRemoveItem()}
               disabled={isSubmitting}
             >
-              Remove
+              {t.common.remove}
             </button>
           </div>
 
           {isUnavailable && (
             <p className="mt-2 text-xs text-red-600">
-              This item is no longer available. Remove it to continue checkout.
+              {t.cart.itemUnavailable}
             </p>
           )}
 
           {!isUnavailable && exceedsAvailableStock && (
-            <p className="mt-2 text-xs text-red-600">
-              The available stock has changed. Reduce the quantity to continue.
-            </p>
+            <p className="mt-2 text-xs text-red-600">{t.cart.exceedsStock}</p>
           )}
           {!isUnavailable && !exceedsAvailableStock && reachesStockLimit && (
             <p className="mt-2 text-xs text-red-600">
-              Maximum available quantity reached.
+              {t.cart.maxStockReached}
             </p>
           )}
 

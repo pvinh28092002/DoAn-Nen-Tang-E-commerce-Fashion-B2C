@@ -41,19 +41,3 @@ export async function apiRequest<T>(
 
   return data as T;
 }
-
-// Examples (define Product to match your API response type):
-// GET
-// const products = await apiRequest<Product[]>("/products");
-//
-// POST
-// const createdProduct = await apiRequest<Product>("/products", {
-//   method: "POST",
-//   body: { name: "Example product", price: 19.99 },
-// });
-//
-// PUT
-// const updatedProduct = await apiRequest<Product>("/products/123", {
-//   method: "PUT",
-//   body: { name: "Updated product", price: 24.99 },
-// });

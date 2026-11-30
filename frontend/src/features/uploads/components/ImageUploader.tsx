@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLanguage } from "../../../context/LanguageContext";
 import { uploadImage } from "../api";
 
 interface ImageUploaderProps {
@@ -10,6 +11,7 @@ export default function ImageUploader({
   images,
   onChange,
 }: ImageUploaderProps) {
+  const { t } = useLanguage();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,14 +30,16 @@ export default function ImageUploader({
       }
 
       onChange([...images, ...uploadedUrls]);
-    } catch (error) {
+    } catch (uploadError) {
       // Preserve any images successfully uploaded before the failure.
       if (uploadedUrls.length > 0) {
         onChange([...images, ...uploadedUrls]);
       }
 
       setError(
-        error instanceof Error ? error.message : "Failed to upload images",
+        uploadError instanceof Error
+          ? uploadError.message
+          : t.admin.products.uploadImagesError,
       );
     } finally {
       setUploading(false);
@@ -48,7 +52,9 @@ export default function ImageUploader({
 
   return (
     <div className="space-y-3">
-      <label className="block text-sm font-medium">Product Images</label>
+      <label className="block text-sm font-medium">
+        {t.admin.products.productImages}
+      </label>
 
       <div className="flex flex-wrap gap-3">
         {images.map((imageUrl) => (
@@ -58,7 +64,7 @@ export default function ImageUploader({
           >
             <img
               src={imageUrl}
-              alt="Product"
+              alt={t.admin.products.productImages}
               className="h-full w-full object-cover"
             />
 
@@ -87,7 +93,9 @@ export default function ImageUploader({
       />
 
       {uploading && (
-        <p className="text-sm text-gray-500">Uploading images...</p>
+        <p className="text-sm text-gray-500">
+          {t.admin.products.uploadingImages}
+        </p>
       )}
 
       {error && <p className="text-sm text-red-600">{error}</p>}

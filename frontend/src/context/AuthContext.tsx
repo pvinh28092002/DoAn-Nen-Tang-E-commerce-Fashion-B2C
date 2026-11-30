@@ -19,21 +19,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Function to fetch or refresh the current user profile from the backend
   const refreshUser = async (): Promise<UserProfile | null> => {
     try {
       const userData = await getCurrentUser();
       setUser(userData);
       return userData;
     } catch {
-      setUser(null); // If API fails (e.g., expired token), make sure user is logged out
+      setUser(null);
       return null;
     } finally {
       setLoading(false);
     }
   };
 
-  // Run this automatically when the app first loads up in the browser
   useEffect(() => {
     let isActive = true;
 
@@ -48,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    void loadUser();
+    loadUser();
 
     return () => {
       isActive = false;

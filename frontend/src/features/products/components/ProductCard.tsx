@@ -1,13 +1,15 @@
 import { useState } from "react";
+import { Link } from "react-router";
+import { useLanguage } from "../../../context/LanguageContext";
 import type { Product } from "../types";
 import { getProductThumbnail, getProductPrice, formatPrice } from "../utils";
-import { Link } from "react-router";
 
 interface ProductCardProps {
   product: Product;
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
+  const { t } = useLanguage();
   const imageThumbnailUrl = getProductThumbnail(product);
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -38,7 +40,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                   VINH.
                 </span>
                 <p className="mt-3 text-sm text-neutral-500">
-                  Product image coming soon
+                  {t.plp.imageComingSoon}
                 </p>
               </div>
             </div>
@@ -50,7 +52,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             {product.name}
           </h2>
           <p className="mt-1 text-sm text-neutral-600">
-            {price !== null ? formatPrice(price) : "Currently unavailable"}
+            {price !== null ? formatPrice(price) : t.plp.currentlyUnavailable}
           </p>
         </div>
       </Link>

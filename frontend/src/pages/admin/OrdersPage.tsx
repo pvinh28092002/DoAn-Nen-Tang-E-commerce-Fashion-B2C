@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLanguage } from "../../context/LanguageContext";
 import {
   getAllOrdersAdmin,
   updateOrderStatusAdmin,
@@ -28,14 +29,8 @@ const paymentStatuses: PaymentStatus[] = [
   "REFUNDED",
 ];
 
-function formatStatus(value: string) {
-  return value
-    .toLowerCase()
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
 export default function OrdersPage() {
+  const { t } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -86,9 +81,7 @@ export default function OrdersPage() {
         .catch((loadError: unknown) => {
           if (isCurrent) {
             setError(
-              loadError instanceof Error
-                ? loadError.message
-                : "Failed to load orders.",
+              loadError instanceof Error ? loadError.message : "__FALLBACK__",
             );
           }
         })
@@ -103,13 +96,14 @@ export default function OrdersPage() {
     };
   }, [page, pageSize, search, orderStatus, paymentStatus, refreshVersion]);
 
+  const displayError =
+    error === "__FALLBACK__" ? t.admin.orders.loadError : error;
+
   return (
     <section className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold">Orders</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          View orders placed in your store.
-        </p>
+        <h1 className="text-2xl font-semibold">{t.admin.orders.title}</h1>
+        <p className="mt-1 text-sm text-gray-500">{t.admin.orders.subtitle}</p>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -118,7 +112,7 @@ export default function OrdersPage() {
             htmlFor="order-search"
             className="mb-1 block text-sm font-medium text-gray-700"
           >
-            Search orders
+            {t.admin.orders.searchLabel}
           </label>
           <input
             id="order-search"
@@ -128,7 +122,7 @@ export default function OrdersPage() {
               setSearch(event.target.value);
               setPage(1);
             }}
-            placeholder="Order ID, recipient, or phone"
+            placeholder={t.admin.orders.searchPlaceholder}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
           />
         </div>
@@ -137,7 +131,7 @@ export default function OrdersPage() {
             htmlFor="order-status-filter"
             className="mb-1 block text-sm font-medium text-gray-700"
           >
-            Order status
+            {t.admin.orders.orderStatusFilter}
           </label>
           <select
             id="order-status-filter"
@@ -148,10 +142,10 @@ export default function OrdersPage() {
             }}
             className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
           >
-            <option value="">All statuses</option>
+            <option value="">{t.admin.orders.allStatuses}</option>
             {orderStatuses.map((status) => (
               <option key={status} value={status}>
-                {formatStatus(status)}
+                {t.status.order[status]}
               </option>
             ))}
           </select>
@@ -161,7 +155,7 @@ export default function OrdersPage() {
             htmlFor="payment-status-filter"
             className="mb-1 block text-sm font-medium text-gray-700"
           >
-            Payment status
+            {t.admin.orders.paymentStatusFilter}
           </label>
           <select
             id="payment-status-filter"
@@ -172,10 +166,10 @@ export default function OrdersPage() {
             }}
             className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
           >
-            <option value="">All payment statuses</option>
+            <option value="">{t.admin.orders.allPaymentStatuses}</option>
             {paymentStatuses.map((status) => (
               <option key={status} value={status}>
-                {formatStatus(status)}
+                {t.status.payment[status]}
               </option>
             ))}
           </select>
@@ -184,14 +178,14 @@ export default function OrdersPage() {
 
       {isLoading ? (
         <p className="py-10 text-center text-sm text-gray-500" role="status">
-          Loading orders...
+          {t.admin.orders.loading}
         </p>
-      ) : error ? (
+      ) : displayError ? (
         <div
           className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
           role="alert"
         >
-          {error}
+          {displayError}
         </div>
       ) : (
         <>
@@ -200,13 +194,13 @@ export default function OrdersPage() {
             onView={setSelectedOrder}
             emptyTitle={
               search || orderStatus || paymentStatus
-                ? "No matching orders"
-                : "No orders yet"
+                ? t.admin.orders.emptyMatchingTitle
+                : t.admin.orders.emptyTitle
             }
             emptyMessage={
               search || orderStatus || paymentStatus
-                ? "No orders match these filters."
-                : "No orders yet. New customer orders will appear here."
+                ? t.admin.orders.emptyMatchingMessage
+                : t.admin.orders.emptyMessage
             }
           />
           <Pagination

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
+import { useLanguage } from "../context/LanguageContext";
 import { getOrderById } from "../features/orders/api";
 import type { Order } from "../features/orders/types";
 import { formatPrice } from "../lib/format-price";
 
 export default function OrderSuccessPage() {
+  const { t, dateLocale } = useLanguage();
   const { orderId } = useParams<{ orderId: string }>();
 
   const [order, setOrder] = useState<Order | null>(null);
@@ -28,11 +30,7 @@ export default function OrderSuccessPage() {
         }
       } catch (err: unknown) {
         if (isActive) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Something went wrong while loading your order.",
-          );
+          setError(err instanceof Error ? err.message : "__FALLBACK__");
         }
       } finally {
         if (isActive) {
@@ -48,26 +46,29 @@ export default function OrderSuccessPage() {
     };
   }, [orderId]);
 
+  const displayError =
+    error === "__FALLBACK__" ? t.orders.loadSingleError : error;
+
   if (isLoading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <p className="text-neutral-500">Loading your order...</p>
+        <p className="text-neutral-500">{t.orders.loadingOrder}</p>
       </div>
     );
   }
 
-  if (error || !order) {
+  if (displayError || !order) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-medium">Unable to load order</h1>
+        <h1 className="text-2xl font-medium">{t.orders.unableToLoadOrder}</h1>
         <p className="mt-3 text-sm text-neutral-500">
-          {error || "Order not found."}
+          {displayError || t.orders.orderNotFound}
         </p>
         <Link
           to="/"
           className="mt-6 inline-block bg-neutral-900 px-6 py-3 text-sm text-white"
         >
-          Back to home
+          {t.orders.backToHome}
         </Link>
       </div>
     );
@@ -80,7 +81,7 @@ export default function OrderSuccessPage() {
 
   const shippingFee = Number(order.totalAmount) - subtotal;
 
-  const orderDate = new Date(order.createdAt).toLocaleString("vi-VN", {
+  const orderDate = new Date(order.createdAt).toLocaleString(dateLocale, {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -98,15 +99,16 @@ export default function OrderSuccessPage() {
         </div>
 
         <h1 className="text-3xl font-medium tracking-tight">
-          Thank you for your order!
+          {t.orders.successTitle}
         </h1>
 
         <p className="mt-3 text-sm text-neutral-500">
-          Your order has been placed successfully.
+          {t.orders.successSubtitle}
         </p>
 
         <p className="mt-4 text-sm">
-          Order number: <span className="font-medium">{order.id}</span>
+          {t.orders.orderNumberLabel}{" "}
+          <span className="font-medium">{order.id}</span>
         </p>
 
         <p className="mt-1 text-xs text-neutral-400">{orderDate}</p>
@@ -116,7 +118,7 @@ export default function OrderSuccessPage() {
       <div className="grid gap-8 md:grid-cols-2">
         {/* Delivery information */}
         <section className="border border-neutral-200 p-6">
-          <h2 className="mb-5 text-lg font-medium">Delivery information</h2>
+          <h2 className="mb-5 text-lg font-medium">{t.orders.deliveryInfo}</h2>
 
           <div className="space-y-2 text-sm">
             <p className="font-medium">{order.recipient}</p>
@@ -128,28 +130,36 @@ export default function OrderSuccessPage() {
 
         {/* Payment information */}
         <section className="border border-neutral-200 p-6">
-          <h2 className="mb-5 text-lg font-medium">Payment information</h2>
+          <h2 className="mb-5 text-lg font-medium">{t.orders.paymentInfo}</h2>
 
           <div className="space-y-3 text-sm">
             <div className="flex justify-between gap-4">
-              <span className="text-neutral-500">Payment method</span>
+              <span className="text-neutral-500">
+                {t.orders.paymentMethodLabel}
+              </span>
               <span className="font-medium">
-                {order.payment?.method === "COD"
-                  ? "Cash on delivery"
-                  : order.payment?.method === "BANK_TRANSFER"
-                    ? "Bank transfer"
-                    : "Payment details unavailable"}
+                {order.payment?.method
+                  ? t.status.paymentMethod[order.payment.method]
+                  : t.orders.paymentUnavailable}
               </span>
             </div>
 
             <div className="flex justify-between gap-4">
-              <span className="text-neutral-500">Payment status</span>
-              <span className="font-medium">{order.paymentStatus}</span>
+              <span className="text-neutral-500">
+                {t.orders.paymentStatusLabel}
+              </span>
+              <span className="font-medium">
+                {t.status.payment[order.paymentStatus]}
+              </span>
             </div>
 
             <div className="flex justify-between gap-4">
-              <span className="text-neutral-500">Order status</span>
-              <span className="font-medium">{order.status}</span>
+              <span className="text-neutral-500">
+                {t.orders.orderStatusLabel}
+              </span>
+              <span className="font-medium">
+                {t.status.order[order.status]}
+              </span>
             </div>
           </div>
         </section>
@@ -157,7 +167,7 @@ export default function OrderSuccessPage() {
 
       {/* Purchased items */}
       <section className="mt-10">
-        <h2 className="mb-5 text-lg font-medium">Order summary</h2>
+        <h2 className="mb-5 text-lg font-medium">{t.orders.orderSummary}</h2>
 
         <div className="divide-y divide-neutral-200 border-y border-neutral-200">
           {order.items.map((item) => (
@@ -169,13 +179,13 @@ export default function OrderSuccessPage() {
                 <p className="text-sm font-medium">{item.productName}</p>
 
                 <p className="mt-1 text-xs text-neutral-500">
-                  {item.size && `Size: ${item.size}`}
+                  {item.size && t.orders.sizeLabel(item.size)}
                   {item.size && item.color && " · "}
-                  {item.color && `Color: ${item.color}`}
+                  {item.color && t.orders.colorLabel(item.color)}
                 </p>
 
                 <p className="mt-1 text-xs text-neutral-500">
-                  Quantity: {item.quantity}
+                  {t.orders.quantityLabel(item.quantity)}
                 </p>
               </div>
 
@@ -189,17 +199,17 @@ export default function OrderSuccessPage() {
         {/* Price breakdown */}
         <div className="ml-auto mt-6 max-w-sm space-y-3 text-sm">
           <div className="flex justify-between">
-            <span className="text-neutral-500">Subtotal</span>
+            <span className="text-neutral-500">{t.orders.subtotal}</span>
             <span>{formatPrice(subtotal)}</span>
           </div>
 
           <div className="flex justify-between">
-            <span className="text-neutral-500">Shipping fee</span>
+            <span className="text-neutral-500">{t.orders.shippingFee}</span>
             <span>{formatPrice(shippingFee)}</span>
           </div>
 
           <div className="flex justify-between border-t border-neutral-200 pt-4 text-base font-medium">
-            <span>Total</span>
+            <span>{t.orders.total}</span>
             <span>{formatPrice(order.totalAmount)}</span>
           </div>
         </div>
@@ -211,13 +221,13 @@ export default function OrderSuccessPage() {
           to="/orders"
           className="inline-block border border-neutral-900 px-8 py-3 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100"
         >
-          View my orders
+          {t.orders.viewMyOrders}
         </Link>
         <Link
           to="/products"
           className="inline-block bg-neutral-900 px-8 py-3 text-sm font-medium text-white transition hover:bg-neutral-700"
         >
-          Continue shopping
+          {t.orders.continueShopping}
         </Link>
       </div>
     </div>

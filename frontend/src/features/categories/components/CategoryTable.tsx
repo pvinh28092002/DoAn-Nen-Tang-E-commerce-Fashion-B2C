@@ -1,3 +1,4 @@
+import { useLanguage } from "../../../context/LanguageContext";
 import type { Category } from "../types";
 
 interface CategoryTableProps {
@@ -13,12 +14,14 @@ export default function CategoryTable({
   onEdit,
   onDelete,
 }: CategoryTableProps) {
+  const { t } = useLanguage();
+
   const getParentName = (parentId: string | null) => {
-    if (!parentId) return "Root category";
+    if (!parentId) return t.admin.categories.rootCategory;
 
     return (
       parentCategories.find((category) => category.id === parentId)?.name ??
-      "Unknown"
+      t.common.unknown
     );
   };
 
@@ -27,11 +30,21 @@ export default function CategoryTable({
       <table className="w-full text-left text-sm">
         <thead className="border-b border-gray-200 bg-gray-50 text-gray-600">
           <tr>
-            <th className="px-5 py-4 font-medium">Category</th>
-            <th className="px-5 py-4 font-medium">Slug</th>
-            <th className="px-5 py-4 font-medium">Parent</th>
-            <th className="px-5 py-4 font-medium">Description</th>
-            <th className="px-5 py-4 text-right font-medium">Actions</th>
+            <th className="px-5 py-4 font-medium">
+              {t.admin.categories.colCategory}
+            </th>
+            <th className="px-5 py-4 font-medium">
+              {t.admin.categories.colSlug}
+            </th>
+            <th className="px-5 py-4 font-medium">
+              {t.admin.categories.colParent}
+            </th>
+            <th className="px-5 py-4 font-medium">
+              {t.admin.categories.colDescription}
+            </th>
+            <th className="px-5 py-4 text-right font-medium">
+              {t.admin.categories.colActions}
+            </th>
           </tr>
         </thead>
 
@@ -59,7 +72,7 @@ export default function CategoryTable({
                     onClick={() => onEdit(category)}
                     className="font-medium text-gray-700 hover:text-black"
                   >
-                    Edit
+                    {t.common.edit}
                   </button>
 
                   <button
@@ -67,7 +80,7 @@ export default function CategoryTable({
                     onClick={() => onDelete(category)}
                     className="font-medium text-red-600 hover:text-red-700"
                   >
-                    Delete
+                    {t.common.delete}
                   </button>
                 </div>
               </td>

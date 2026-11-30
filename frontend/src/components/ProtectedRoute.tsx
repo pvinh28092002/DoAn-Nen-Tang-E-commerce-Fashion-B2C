@@ -1,15 +1,17 @@
 //src/components/ProtectedRoute.tsx
 import { Navigate, useLocation, Outlet } from "react-router";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function ProtectedRoute() {
   const { isAuthenticated, loading } = useAuth();
+  const { t } = useLanguage();
   const location = useLocation();
 
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center">
-        Loading...
+        {t.common.loading}
       </div>
     );
   }
@@ -24,12 +26,13 @@ export default function ProtectedRoute() {
 
 export function AdminProtectedRoute() {
   const { isAuthenticated, loading, user } = useAuth();
+  const { t } = useLanguage();
   const location = useLocation();
 
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center">
-        Loading...
+        {t.common.loading}
       </div>
     );
   }

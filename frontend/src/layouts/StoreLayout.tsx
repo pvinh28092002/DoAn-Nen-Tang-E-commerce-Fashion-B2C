@@ -1,15 +1,18 @@
 //src/layouts/StoreLayout.tsx
 import { Link, Outlet } from "react-router";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 import { useAuth } from "../context/AuthContext";
-
-const navigation = [
-  { label: "Home", to: "/" },
-  { label: "Shop", to: "/products" },
-  { label: "New arrivals", to: "/products?sort=newest" },
-];
+import { useLanguage } from "../context/LanguageContext";
 
 export default function StoreLayout() {
   const { isAuthenticated, user, logout } = useAuth();
+  const { t } = useLanguage();
+
+  const navigation = [
+    { label: t.nav.home, to: "/" },
+    { label: t.nav.shop, to: "/products" },
+    { label: t.nav.newArrivals, to: "/products?sort=newest" },
+  ];
 
   return (
     <div className="min-h-screen bg-white text-[#20201e]">
@@ -26,7 +29,7 @@ export default function StoreLayout() {
           <nav className="hidden items-center gap-8 md:flex">
             {navigation.map((item) => (
               <Link
-                key={item.label}
+                key={item.to}
                 to={item.to}
                 className="text-sm font-medium text-neutral-600 transition hover:text-black"
               >
@@ -35,7 +38,7 @@ export default function StoreLayout() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-4 text-sm font-medium sm:gap-5">
+          <div className="flex items-center gap-3 text-sm font-medium sm:gap-5">
             {isAuthenticated ? (
               <>
                 {user?.role === "ADMIN" && (
@@ -43,21 +46,21 @@ export default function StoreLayout() {
                     to="/admin"
                     className="transition hover:text-neutral-500"
                   >
-                    Admin
+                    {t.nav.admin}
                   </Link>
                 )}
                 <Link
                   to="/orders"
                   className="transition hover:text-neutral-500"
                 >
-                  Orders
+                  {t.nav.orders}
                 </Link>
                 <button
                   type="button"
                   onClick={() => void logout()}
                   className="transition hover:text-neutral-500"
                 >
-                  Logout
+                  {t.nav.logout}
                 </button>
               </>
             ) : (
@@ -65,17 +68,21 @@ export default function StoreLayout() {
                 to="/login"
                 className="transition hover:text-neutral-500"
               >
-                Account
+                {t.nav.account}
               </Link>
             )}
 
             <Link
               to="/cart"
               className="transition hover:text-neutral-500"
-              aria-label="Shopping cart"
+              aria-label={t.nav.cart}
             >
-              Cart
+              {t.nav.cart}
             </Link>
+
+            <span aria-hidden="true" className="h-3.5 w-px bg-neutral-200" />
+
+            <LanguageSwitcher />
           </div>
         </div>
 
@@ -85,7 +92,7 @@ export default function StoreLayout() {
         >
           {navigation.map((item) => (
             <Link
-              key={item.label}
+              key={item.to}
               to={item.to}
               className="shrink-0 text-sm text-neutral-600"
             >
@@ -109,21 +116,20 @@ export default function StoreLayout() {
               VINH.
             </Link>
             <p className="mt-3 max-w-sm text-sm leading-6 text-neutral-400">
-              Everyday essentials, thoughtfully selected. Simple style, made for
-              everyday life.
+              {t.footer.tagline}
             </p>
           </div>
 
           <div className="md:text-right">
-            <p className="text-sm font-semibold">Need help?</p>
+            <p className="text-sm font-semibold">{t.footer.needHelp}</p>
             <p className="mt-2 text-sm text-neutral-400">
-              Contact and customer support information coming soon.
+              {t.footer.supportComingSoon}
             </p>
           </div>
         </div>
 
         <div className="border-t border-white/10 px-5 py-5 text-center text-xs text-neutral-400">
-          © {new Date().getFullYear()} VINH. All rights reserved.
+          {t.footer.rights(new Date().getFullYear())}
         </div>
       </footer>
     </div>

@@ -1,3 +1,4 @@
+import { useLanguage } from "../../../context/LanguageContext";
 import type { Product } from "../types";
 import type { Category } from "../../categories/types";
 import { formatPrice } from "../../../lib/format-price";
@@ -13,15 +14,17 @@ export default function ProductTable({
   categories,
   onEdit,
 }: ProductTableProps) {
+  const { t } = useLanguage();
+
   const getCategoryName = (categoryId: string) => {
     return (
       categories.find((category) => category.id === categoryId)?.name ??
-      "Unknown"
+      t.common.unknown
     );
   };
 
   const getPriceRange = (product: Product) => {
-    if (product.variants.length === 0) return "No variants";
+    if (product.variants.length === 0) return t.admin.products.noVariants;
 
     const prices = product.variants.map((variant) => Number(variant.price));
 
@@ -41,7 +44,11 @@ export default function ProductTable({
   };
 
   if (products.length === 0) {
-    return <p className="py-8 text-center text-gray-500">No products found.</p>;
+    return (
+      <p className="py-8 text-center text-gray-500">
+        {t.admin.products.noProductsFound}
+      </p>
+    );
   }
 
   return (
@@ -49,13 +56,13 @@ export default function ProductTable({
       <table className="w-full text-left text-sm">
         <thead className="bg-gray-50 text-gray-600">
           <tr>
-            <th className="px-4 py-3">Product</th>
-            <th className="px-4 py-3">Category</th>
-            <th className="px-4 py-3">Variants</th>
-            <th className="px-4 py-3">Price</th>
-            <th className="px-4 py-3">Stock</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Actions</th>
+            <th className="px-4 py-3">{t.admin.products.colProduct}</th>
+            <th className="px-4 py-3">{t.admin.products.colCategory}</th>
+            <th className="px-4 py-3">{t.admin.products.colVariants}</th>
+            <th className="px-4 py-3">{t.admin.products.colPrice}</th>
+            <th className="px-4 py-3">{t.admin.products.colStock}</th>
+            <th className="px-4 py-3">{t.admin.products.colStatus}</th>
+            <th className="px-4 py-3">{t.admin.products.colActions}</th>
           </tr>
         </thead>
 
@@ -73,7 +80,7 @@ export default function ProductTable({
 
               <td className="px-4 py-3">{product.variants.length}</td>
 
-              <td className="px-4 py-3 whitespace-nowrap">
+              <td className="whitespace-nowrap px-4 py-3">
                 {getPriceRange(product)}
               </td>
 
@@ -81,7 +88,7 @@ export default function ProductTable({
 
               <td className="px-4 py-3">
                 <span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-medium">
-                  {product.status}
+                  {t.status.product[product.status]}
                 </span>
               </td>
 
@@ -92,7 +99,7 @@ export default function ProductTable({
                     onClick={() => onEdit(product)}
                     className="text-blue-600 hover:underline"
                   >
-                    Edit
+                    {t.common.edit}
                   </button>
                 </div>
               </td>

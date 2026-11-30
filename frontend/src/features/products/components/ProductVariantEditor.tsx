@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useLanguage } from "../../../context/LanguageContext";
 import type { ProductVariant, UpdateProductVariantInput } from "../types";
 import { formatPrice } from "../../../lib/format-price";
 import ImageUploader from "../../uploads/components/ImageUploader";
@@ -12,6 +13,7 @@ export default function ProductVariantEditor({
   variant,
   onSave,
 }: ProductVariantEditorProps) {
+  const { t } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +39,11 @@ export default function ProductVariantEditor({
       });
       setIsEditing(false);
     } catch (saveError: unknown) {
-      setError(saveError instanceof Error ? saveError.message : "Could not update variant.");
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : t.admin.products.updateVariantError,
+      );
     } finally {
       setIsSaving(false);
     }
@@ -49,7 +55,11 @@ export default function ProductVariantEditor({
     try {
       await onSave(variant.id, { isActive: !variant.isActive });
     } catch (saveError: unknown) {
-      setError(saveError instanceof Error ? saveError.message : "Could not update variant availability.");
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : t.admin.products.updateAvailabilityError,
+      );
     } finally {
       setIsSaving(false);
     }
@@ -60,14 +70,24 @@ export default function ProductVariantEditor({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="font-medium text-gray-900">
-            {variant.size || "No size"} / {variant.color || "No color"}
+            {variant.size || t.admin.products.noSize} /{" "}
+            {variant.color || t.admin.products.noColor}
           </p>
           <p className="mt-1 text-sm text-gray-600">SKU: {variant.sku}</p>
           <p className="mt-1 text-sm text-gray-600">
-            {formatPrice(variant.price)} · Stock: {variant.stockQuantity}
+            {formatPrice(variant.price)} · {t.admin.products.stockLabel}:{" "}
+            {variant.stockQuantity}
           </p>
-          <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-xs font-medium ${variant.isActive ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-700"}`}>
-            {variant.isActive ? "Active" : "Inactive"}
+          <span
+            className={`mt-2 inline-flex rounded-full px-2 py-1 text-xs font-medium ${
+              variant.isActive
+                ? "bg-green-100 text-green-800"
+                : "bg-gray-100 text-gray-700"
+            }`}
+          >
+            {variant.isActive
+              ? t.admin.products.active
+              : t.admin.products.inactive}
           </span>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -77,7 +97,9 @@ export default function ProductVariantEditor({
             disabled={isSaving}
             className="rounded-md border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
           >
-            {isEditing ? "Cancel edit" : "Edit variant"}
+            {isEditing
+              ? t.admin.products.cancelEdit
+              : t.admin.products.editVariant}
           </button>
           <button
             type="button"
@@ -85,46 +107,106 @@ export default function ProductVariantEditor({
             disabled={isSaving}
             className="rounded-md border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
           >
-            {isSaving ? "Saving..." : variant.isActive ? "Deactivate" : "Activate"}
+            {isSaving
+              ? t.common.saving
+              : variant.isActive
+                ? t.admin.products.deactivate
+                : t.admin.products.activate}
           </button>
         </div>
       </div>
 
       {isEditing && (
-        <form onSubmit={(event) => void save(event)} className="space-y-4 border-t border-gray-100 pt-4">
+        <form
+          onSubmit={(event) => void save(event)}
+          className="space-y-4 border-t border-gray-100 pt-4"
+        >
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm">
-              <span className="mb-1 block font-medium">SKU</span>
-              <input value={sku} onChange={(event) => setSku(event.target.value)} required className="w-full rounded-md border border-gray-300 px-3 py-2" />
+              <span className="mb-1 block font-medium">
+                {t.admin.products.skuLabel}
+              </span>
+              <input
+                value={sku}
+                onChange={(event) => setSku(event.target.value)}
+                required
+                className="w-full rounded-md border border-gray-300 px-3 py-2"
+              />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-medium">Price (VND)</span>
-              <input type="number" min="0.01" step="any" value={price} onChange={(event) => setPrice(event.target.value)} required className="w-full rounded-md border border-gray-300 px-3 py-2" />
+              <span className="mb-1 block font-medium">
+                {t.admin.products.priceVnd}
+              </span>
+              <input
+                type="number"
+                min="0.01"
+                step="any"
+                value={price}
+                onChange={(event) => setPrice(event.target.value)}
+                required
+                className="w-full rounded-md border border-gray-300 px-3 py-2"
+              />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-medium">Size</span>
-              <input value={size} onChange={(event) => setSize(event.target.value)} className="w-full rounded-md border border-gray-300 px-3 py-2" />
+              <span className="mb-1 block font-medium">
+                {t.admin.products.sizeLabel}
+              </span>
+              <input
+                value={size}
+                onChange={(event) => setSize(event.target.value)}
+                className="w-full rounded-md border border-gray-300 px-3 py-2"
+              />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-medium">Color</span>
-              <input value={color} onChange={(event) => setColor(event.target.value)} className="w-full rounded-md border border-gray-300 px-3 py-2" />
+              <span className="mb-1 block font-medium">
+                {t.admin.products.colorLabel}
+              </span>
+              <input
+                value={color}
+                onChange={(event) => setColor(event.target.value)}
+                className="w-full rounded-md border border-gray-300 px-3 py-2"
+              />
             </label>
             <label className="text-sm sm:col-span-2">
-              <span className="mb-1 block font-medium">Stock quantity</span>
-              <input type="number" min="0" step="1" value={stock} onChange={(event) => setStock(event.target.value)} required className="w-full rounded-md border border-gray-300 px-3 py-2" />
-              <span className="mt-1 block text-xs text-gray-500">Enter the new total stock quantity.</span>
+              <span className="mb-1 block font-medium">
+                {t.admin.products.stockQuantity}
+              </span>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={stock}
+                onChange={(event) => setStock(event.target.value)}
+                required
+                className="w-full rounded-md border border-gray-300 px-3 py-2"
+              />
+              <span className="mt-1 block text-xs text-gray-500">
+                {t.admin.products.stockQuantityHelp}
+              </span>
             </label>
           </div>
           <ImageUploader images={images} onChange={setImages} />
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-red-700">
+              {error}
+            </p>
+          )}
           <div className="flex justify-end">
-            <button type="submit" disabled={isSaving} className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50">
-              {isSaving ? "Saving..." : "Save variant"}
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
+            >
+              {isSaving ? t.common.saving : t.admin.products.saveVariant}
             </button>
           </div>
         </form>
       )}
-      {!isEditing && error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {!isEditing && error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
     </article>
   );
 }

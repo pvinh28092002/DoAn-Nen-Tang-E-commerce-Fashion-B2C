@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router";
-
+import { useLanguage } from "../context/LanguageContext";
 import { getCurrentCart } from "../features/carts/api";
 import type { CartItem } from "../features/carts/types";
-
 import { getUserAddresses } from "../features/users/api";
 import type { Address } from "../features/users/types";
-
 import { checkout } from "../features/orders/api";
 import type { CheckoutRequest } from "../features/orders/types";
-
 import CheckoutForm from "../features/orders/components/CheckoutForm";
 import OrderSummary from "../features/orders/components/OrderSummary";
 
@@ -44,6 +41,7 @@ function CheckoutSkeleton() {
 }
 
 export default function CheckoutPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -52,6 +50,7 @@ export default function CheckoutPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let isActive = true;
@@ -72,11 +71,7 @@ export default function CheckoutPage() {
         }
       } catch (err: unknown) {
         if (isActive) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Failed to load checkout information.",
-          );
+          setError(err instanceof Error ? err.message : "__FALLBACK__");
         }
       } finally {
         if (isActive) {
@@ -90,7 +85,7 @@ export default function CheckoutPage() {
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [refreshKey]);
 
   async function handleCheckout(data: CheckoutRequest) {
     try {
@@ -101,11 +96,7 @@ export default function CheckoutPage() {
 
       navigate(`/orders/${order.id}/success`);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong during checkout.",
-      );
+      setError(err instanceof Error ? err.message : t.checkout.submitError);
     } finally {
       setIsSubmitting(false);
     }
@@ -119,6 +110,8 @@ export default function CheckoutPage() {
       item.quantity > item.variant.stockQuantity,
   );
 
+  const displayError = error === "__FALLBACK__" ? t.checkout.loadError : error;
+
   return (
     <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="mb-10">
@@ -126,51 +119,55 @@ export default function CheckoutPage() {
           to="/cart"
           className="mb-5 inline-block text-sm text-neutral-500 hover:text-black"
         >
-          ← Back to cart
+          {t.checkout.backToCart}
         </Link>
 
-        <h1 className="text-3xl font-semibold tracking-tight">Checkout</h1>
-        <p className="mt-2 text-sm text-neutral-500">
-          Complete your delivery and payment information.
-        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {t.checkout.title}
+        </h1>
+        <p className="mt-2 text-sm text-neutral-500">{t.checkout.subtitle}</p>
       </div>
 
       {isLoading ? (
         <CheckoutSkeleton />
-      ) : error && cartItems.length === 0 ? (
+      ) : displayError && cartItems.length === 0 ? (
         <div className="py-16 text-center">
-          <p className="text-red-600">{error}</p>
+          <p className="text-red-600">{displayError}</p>
           <button
-            onClick={() => window.location.reload()}
+            type="button"
+            onClick={() => setRefreshKey((count) => count + 1)}
             className="mt-5 border border-black px-6 py-3 text-sm"
           >
-            Try again
+            {t.common.tryAgain}
           </button>
         </div>
       ) : cartItems.length === 0 ? (
         <div className="py-20 text-center">
-          <h2 className="text-xl font-semibold">Your cart is empty</h2>
+          <h2 className="text-xl font-semibold">{t.checkout.emptyTitle}</h2>
           <p className="mt-3 text-sm text-neutral-500">
-            Add some products before proceeding to checkout.
+            {t.checkout.emptyDesc}
           </p>
           <Link
             to="/products"
             className="mt-7 inline-block bg-black px-8 py-3 text-sm text-white hover:bg-neutral-800"
           >
-            Continue shopping
+            {t.checkout.continueShopping}
           </Link>
         </div>
       ) : (
         <>
-          {error && (
+          {displayError && (
             <div className="mb-6 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {error}
+              {displayError}
             </div>
           )}
           {hasUnavailableItems && (
             <div className="mb-6 border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              One or more cart items are inactive or exceed current stock. Remove or adjust them in your{" "}
-              <Link to="/cart" className="font-medium underline">cart</Link> to continue.
+              {t.checkout.unavailableBannerPrefix}
+              <Link to="/cart" className="font-medium underline">
+                {t.checkout.unavailableBannerLink}
+              </Link>
+              {t.checkout.unavailableBannerSuffix}
             </div>
           )}
 
