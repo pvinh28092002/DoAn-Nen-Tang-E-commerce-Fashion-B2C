@@ -11,3 +11,5 @@ backend/src/generated/prisma/
 # Các file rác hệ điều hành
 .DS_Store
 Thumbs.db
+
+AGENTS.md
