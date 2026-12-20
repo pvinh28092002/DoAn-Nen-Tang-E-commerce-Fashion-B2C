@@ -11,7 +11,17 @@ import {
   cancelOrderById,
   getAllOrdersAdmin,
   updateOrderStatus,
+  processPayOSWebhook,
 } from "../services/order.service.js";
+
+export async function handlePayOSWebhook(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    await processPayOSWebhook(req.body);
+    res.status(200).json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+}
 export async function handleCreateOrder(
   req: Request,
   res: Response,

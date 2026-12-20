@@ -189,6 +189,7 @@ export const PaymentScalarFieldEnum = {
     method: 'method',
     status: 'status',
     transactionId: 'transactionId',
+    payosOrderCode: 'payosOrderCode',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
 };

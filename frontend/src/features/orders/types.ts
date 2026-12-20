@@ -88,6 +88,7 @@ export interface Order {
     status: PaymentStatus;
   } | null;
   createdAt: string;
+  paymentCheckoutUrl?: string;
 }
 
 export interface ApiResponse<T> {

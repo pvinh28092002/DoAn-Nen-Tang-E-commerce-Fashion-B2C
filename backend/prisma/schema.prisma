@@ -168,6 +168,7 @@ model Payment {
   method        PaymentMethod
   status        PaymentStatus @default(PENDING)
   transactionId String?
+  payosOrderCode Int? @unique
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

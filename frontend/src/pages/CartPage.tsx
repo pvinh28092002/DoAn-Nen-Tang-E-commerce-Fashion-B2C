@@ -71,7 +71,7 @@ export default function CartPage() {
       item.quantity > item.variant.stockQuantity,
   );
 
-  const shippingFee = 90000;
+  const shippingFee = 1000;
   const total = subtotal + shippingFee;
 
   useEffect(() => {
@@ -179,9 +179,7 @@ export default function CartPage() {
                 </div>
 
                 <div className="flex justify-between">
-                  <span className="text-neutral-500">
-                    {t.cart.shippingFee}
-                  </span>
+                  <span className="text-neutral-500">{t.cart.shippingFee}</span>
                   <span>{formatPrice(shippingFee)}</span>
                 </div>
 

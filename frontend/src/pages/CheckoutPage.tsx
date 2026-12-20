@@ -9,6 +9,7 @@ import { checkout } from "../features/orders/api";
 import type { CheckoutRequest } from "../features/orders/types";
 import CheckoutForm from "../features/orders/components/CheckoutForm";
 import OrderSummary from "../features/orders/components/OrderSummary";
+import PayOSCheckout from "../features/orders/components/PayOSCheckout";
 
 function CheckoutSkeleton() {
   return (
@@ -51,6 +52,7 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [payment, setPayment] = useState<{ orderId: string; url: string } | null>(null);
 
   useEffect(() => {
     let isActive = true;
@@ -93,8 +95,9 @@ export default function CheckoutPage() {
       setError(null);
 
       const order = await checkout(data);
-
-      navigate(`/orders/${order.id}/success`);
+      if (data.paymentMethod === "BANK_TRANSFER" && order.paymentCheckoutUrl) {
+        setPayment({ orderId: order.id, url: order.paymentCheckoutUrl });
+      } else navigate(`/orders/${order.id}/success`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t.checkout.submitError);
     } finally {
@@ -156,6 +159,14 @@ export default function CheckoutPage() {
         </div>
       ) : (
         <>
+          {payment && (
+            <PayOSCheckout
+              checkoutUrl={payment.url}
+              returnUrl={`${window.location.origin}/orders/${payment.orderId}/success`}
+              onSuccess={() => navigate(`/orders/${payment.orderId}/success`)}
+              onExit={() => navigate(`/orders/${payment.orderId}/success`)}
+            />
+          )}
           {displayError && (
             <div className="mb-6 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {displayError}

@@ -7,6 +7,14 @@ import {
 } from "../schemas/order.schema.js";
 import { z } from "zod";
 import { Prisma } from "../generated/prisma/client.js";
+import { PayOS } from "@payos/node";
+import { randomInt } from "node:crypto";
+
+const payOS = new PayOS({
+  clientId: process.env.PAYOS_CLIENT_ID!,
+  apiKey: process.env.PAYOS_API_KEY!,
+  checksumKey: process.env.PAYOS_CHECKSUM_KEY!,
+});
 
 type CheckoutData = z.infer<typeof checkoutSchema>;
 type AdminOrdersQuery = z.infer<typeof adminOrdersQuerySchema>;
@@ -30,7 +38,7 @@ export async function createOrder(
       },
     },
   });
-  const shippingFee = 90000;
+  const shippingFee = 1000;
   if (!cartItems || cartItems.length === 0) {
     throw new AppError(400, "No items in the cart to create an order.");
   }
@@ -175,7 +183,59 @@ export async function createOrder(
     return order;
   });
 
+  if (paymentMethod === "BANK_TRANSFER") {
+    const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:5173";
+    const orderCode = randomInt(100_000_000, 1_000_000_000);
+    let paymentLink;
+    try {
+      paymentLink = await payOS.paymentRequests.create({
+        orderCode,
+        amount: Number(totalAmount.toFixed(0)),
+        description: `Order ${newOrder.id}`.slice(0, 25),
+        returnUrl: `${frontendUrl}/orders/${newOrder.id}/success`,
+        cancelUrl: `${frontendUrl}/orders/${newOrder.id}/success`,
+      });
+      await prisma.payment.update({
+        where: { orderId: newOrder.id },
+        data: { payosOrderCode: orderCode },
+      });
+    } catch (error) {
+      if (paymentLink)
+        await payOS.paymentRequests
+          .cancel(orderCode, "Order setup failed")
+          .catch(() => undefined);
+      await cancelOrderById(userId, newOrder.id);
+      throw error;
+    }
+    return { ...newOrder, paymentCheckoutUrl: paymentLink.checkoutUrl };
+  }
   return newOrder;
+}
+
+export async function processPayOSWebhook(webhook: unknown) {
+  const data = await payOS.webhooks.verify(
+    webhook as Parameters<typeof payOS.webhooks.verify>[0],
+  );
+  const payment = await prisma.payment.findUnique({
+    where: { payosOrderCode: data.orderCode },
+    include: { order: true },
+  });
+  if (!payment) return;
+  if (Number(payment.order.totalAmount) !== data.amount) {
+    throw new AppError(400, "Payment does not match an order");
+  }
+  if (data.code === "00" && payment.status !== "COMPLETED") {
+    await prisma.$transaction([
+      prisma.payment.update({
+        where: { id: payment.id },
+        data: { status: "COMPLETED" },
+      }),
+      prisma.order.update({
+        where: { id: payment.orderId },
+        data: { paymentStatus: "COMPLETED" },
+      }),
+    ]);
+  }
 }
 
 export async function getOrders(userId: string) {

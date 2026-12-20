@@ -6,7 +6,7 @@ interface OrderSummaryProps {
   items: CartItem[];
 }
 
-const SHIPPING_FEE = 90000;
+const SHIPPING_FEE = 1000;
 
 export default function OrderSummary({ items }: OrderSummaryProps) {
   const { t } = useLanguage();
@@ -19,9 +19,7 @@ export default function OrderSummary({ items }: OrderSummaryProps) {
 
   return (
     <section className="h-fit border p-6 lg:sticky lg:top-24">
-      <h2 className="mb-6 text-lg font-semibold">
-        {t.checkout.orderSummary}
-      </h2>
+      <h2 className="mb-6 text-lg font-semibold">{t.checkout.orderSummary}</h2>
 
       <div className="space-y-4">
         {items.map((item) => {
