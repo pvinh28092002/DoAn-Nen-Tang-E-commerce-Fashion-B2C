@@ -5,12 +5,71 @@
     "title": "REST API",
     "description": ""
   },
-  "host": "localhost:3000",
   "basePath": "/",
-  "schemes": [
-    "http"
-  ],
   "paths": {
+    "/api/v1/orders/admin/dashboard": {
+      "get": {
+        "description": "ADMIN only. Paid sales by order creation date.",
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "type": "string",
+            "enum": [
+              "7",
+              "30",
+              "all"
+            ],
+            "default": "30"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard summary"
+          },
+          "400": {
+            "description": "Invalid range"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/product-variants/admin/sku/{sku}": {
+      "get": {
+        "description": "ADMIN lookup including inactive products",
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "path",
+            "type": "string",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Variant"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/payos/webhook": {
+      "post": {
+        "description": "Signed PayOS notification",
+        "responses": {
+          "200": {
+            "description": "Acknowledged"
+          },
+          "400": {
+            "description": "Invalid signature or payment"
+          }
+        }
+      }
+    },
     "/api/v1/categories/": {
       "get": {
         "description": "",
@@ -569,13 +628,32 @@
     },
     "/api/v1/orders/admin/{orderId}/status": {
       "patch": {
-        "description": "",
+        "description": "ADMIN. One lifecycle step or payment update. Confirm issued refunds explicitly.",
         "parameters": [
           {
             "name": "orderId",
             "in": "path",
             "required": true,
             "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "orderStatus": {
+                  "type": "string"
+                },
+                "paymentStatus": {
+                  "type": "string"
+                },
+                "refundConfirmed": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         ],
         "responses": {

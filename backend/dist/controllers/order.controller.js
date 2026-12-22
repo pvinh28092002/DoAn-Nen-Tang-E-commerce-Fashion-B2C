@@ -1,5 +1,13 @@
 import { adminOrdersQuerySchema, checkoutSchema, updateOrderStatusSchema, } from "../schemas/order.schema.js";
-import { createOrder, getOrders, getOrderById, cancelOrderById, getAllOrdersAdmin, updateOrderStatus, processPayOSWebhook, } from "../services/order.service.js";
+import { dashboard, createOrder, getOrders, getOrderById, cancelOrderById, getAllOrdersAdmin, updateOrderStatus, processPayOSWebhook, } from "../services/order.service.js";
+export async function handleDashboard(req, res) {
+    const range = req.query.range ?? "30";
+    if (range !== "7" && range !== "30" && range !== "all") {
+        res.status(400).json({ success: false, message: "Invalid date range" });
+        return;
+    }
+    res.json({ success: true, data: await dashboard(range) });
+}
 export async function handlePayOSWebhook(req, res, next) {
     try {
         await processPayOSWebhook(req.body);

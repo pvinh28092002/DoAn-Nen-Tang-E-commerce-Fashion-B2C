@@ -73,6 +73,7 @@ export default function RegisterForm() {
           id="email"
           name="email"
           type="email"
+          autoComplete="email"
           value={formData.email}
           onChange={handleFormChange}
           className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
@@ -88,6 +89,7 @@ export default function RegisterForm() {
           id="password"
           name="password"
           type="password"
+          autoComplete="new-password"
           value={formData.password}
           onChange={handleFormChange}
           className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"

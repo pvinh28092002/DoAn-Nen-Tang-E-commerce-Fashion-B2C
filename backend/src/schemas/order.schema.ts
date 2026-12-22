@@ -11,13 +11,21 @@ const deliveryAddressSchema = z.object({
 
 const paymentMethodSchema = z.enum(["BANK_TRANSFER", "COD"]);
 
+const expectedItems = z.array(z.object({
+  id: z.string().min(1),
+  quantity: z.int().positive(),
+  price: z.int().nonnegative(),
+})).optional();
+
 export const checkoutSchema = z.union([
   z.object({
     paymentMethod: paymentMethodSchema,
+    expectedItems,
     addressId: z.string().trim().min(1),
   }),
   z.object({
     paymentMethod: paymentMethodSchema,
+    expectedItems,
     address: deliveryAddressSchema,
     saveAddress: z.boolean().optional(),
   }),
@@ -48,6 +56,7 @@ export const adminOrdersQuerySchema = z.object({
 
 export const updateOrderStatusSchema = z
   .object({
+    refundConfirmed: z.boolean().optional(),
     orderStatus: orderStatusSchema.optional(),
     paymentStatus: paymentStatusSchema.optional(),
   })

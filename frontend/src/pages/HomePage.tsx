@@ -8,7 +8,8 @@ import type { Product } from "../features/products/types";
 const heroImage = "https://ik.imagekit.io/iyotchmkf/Firefly.jpg";
 
 export default function HomePage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const [failed, setFailed] = useState(false);
   const [newArrivals, setNewArrivals] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -26,7 +27,7 @@ export default function HomePage() {
           setNewArrivals(result.items);
         }
       } catch {
-        // Keep the hero clean even if new arrivals fail to load.
+        if (isActive) setFailed(true);
       } finally {
         if (isActive) {
           setIsLoading(false);
@@ -43,7 +44,7 @@ export default function HomePage() {
 
   return (
     <div>
-      <section className="hero-banner relative flex min-h-[80vh] items-end justify-center overflow-hidden">
+      <section className="hero-banner relative flex min-h-[65svh] md:min-h-[80svh] items-end justify-center overflow-hidden">
         <img
           src={heroImage}
           alt={t.home.heroAlt}
@@ -70,6 +71,10 @@ export default function HomePage() {
         </div>
       </section>
 
+      {failed && <p role="alert" className="p-8 text-center">
+        {lang === "vi" ? "Không tải được sản phẩm mới." : "New arrivals unavailable."}{" "}
+        <button className="underline" onClick={() => location.reload()}>{lang === "vi" ? "Thử lại" : "Retry"}</button>
+      </p>}
       {(isLoading || newArrivals.length > 0) && (
         <section className="mx-auto max-w-7xl px-5 py-16 md:px-8 md:py-20">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -97,7 +102,7 @@ export default function HomePage() {
             >
               {Array.from({ length: 4 }, (_, index) => (
                 <div key={index}>
-                  <div className="aspect-square animate-pulse bg-neutral-100" />
+                  <div className="aspect-[4/5] animate-pulse bg-neutral-100" />
                   <div className="mt-4 h-3 w-1/3 animate-pulse bg-neutral-100" />
                   <div className="mt-3 h-4 w-2/3 animate-pulse bg-neutral-100" />
                 </div>

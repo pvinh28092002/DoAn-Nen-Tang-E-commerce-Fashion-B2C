@@ -6,7 +6,7 @@ import type { Order } from "../features/orders/types";
 import { formatPrice } from "../lib/format-price";
 
 export default function OrderSuccessPage() {
-  const { t, dateLocale } = useLanguage();
+  const { t, dateLocale, lang } = useLanguage();
   const { orderId } = useParams<{ orderId: string }>();
 
   const [order, setOrder] = useState<Order | null>(null);
@@ -46,6 +46,11 @@ export default function OrderSuccessPage() {
     };
   }, [orderId]);
 
+  const refresh = (
+    <button className="mt-4 underline underline-offset-4" onClick={() => window.location.reload()}>
+      {lang === "vi" ? "Kiểm tra lại" : "Refresh status"}
+    </button>
+  );
   const displayError =
     error === "__FALLBACK__" ? t.orders.loadSingleError : error;
 
@@ -64,6 +69,7 @@ export default function OrderSuccessPage() {
         <p className="mt-3 text-sm text-neutral-500">
           {displayError || t.orders.orderNotFound}
         </p>
+        <div>{refresh}</div>
         <Link
           to="/"
           className="mt-6 inline-block bg-neutral-900 px-6 py-3 text-sm text-white"
@@ -74,6 +80,10 @@ export default function OrderSuccessPage() {
     );
   }
 
+  const params = new URLSearchParams(window.location.search);
+  const interrupted = params.has("interrupted") || params.get("cancel") === "true" || params.get("status") === "CANCELLED";
+  const pending = order.payment?.method === "BANK_TRANSFER" && order.paymentStatus === "PENDING";
+  const consistent = order.payment?.status === order.paymentStatus;
   const subtotal = order.items.reduce(
     (sum, item) => sum + Number(item.price) * item.quantity,
     0,
@@ -94,18 +104,15 @@ export default function OrderSuccessPage() {
     <div className="mx-auto max-w-4xl px-4 py-12">
       {/* Confirmation */}
       <section className="mb-10 text-center">
-        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-3xl text-green-600">
-          ✓
-        </div>
-
         <h1 className="text-3xl font-medium tracking-tight">
-          {t.orders.successTitle}
+          {order.status === "PENDING" ? t.orders.successSubtitle : t.status.order[order.status]}
         </h1>
-
-        <p className="mt-3 text-sm text-neutral-500">
-          {t.orders.successSubtitle}
+        <p role="status" className="mt-3 text-neutral-700">
+          {!consistent ? t.orders.paymentUnavailable : pending && interrupted
+            ? (lang === "vi" ? "Thanh toán bị gián đoạn. Chưa xác nhận nhận tiền." : "Checkout interrupted. Payment unconfirmed.")
+            : t.orders.paymentStatusLabel + " · " + t.status.payment[order.paymentStatus]}
         </p>
-
+        {(pending || !consistent) && refresh}
         <p className="mt-4 text-sm">
           {t.orders.orderNumberLabel}{" "}
           <span className="font-medium">{order.id}</span>
@@ -149,7 +156,7 @@ export default function OrderSuccessPage() {
                 {t.orders.paymentStatusLabel}
               </span>
               <span className="font-medium">
-                {t.status.payment[order.paymentStatus]}
+                {consistent ? t.status.payment[order.paymentStatus] : t.orders.paymentUnavailable}
               </span>
             </div>
 

@@ -24,7 +24,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <article className="group w-full">
       <Link to={`/products/${product.id}`} className="block w-full">
-        <div className="aspect-square w-full overflow-hidden bg-neutral-100">
+        <div className="aspect-[4/5] w-full overflow-hidden bg-neutral-100">
           {showImage && optimizedImageUrl ? (
             <img
               src={optimizedImageUrl}
@@ -48,7 +48,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         </div>
 
         <div className="pt-3">
-          <h2 className="text-sm font-medium tracking-tight text-[#20201e]">
+          <h2 className="line-clamp-2 text-sm font-medium tracking-tight text-[#20201e]">
             {product.name}
           </h2>
           <p className="mt-1 text-sm text-neutral-600">

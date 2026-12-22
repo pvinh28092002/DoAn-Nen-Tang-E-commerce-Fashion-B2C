@@ -125,7 +125,7 @@ export async function getProductVariantBySku(
   sku: string,
 ): Promise<ProductVariant> {
   const response = await apiRequest<ApiResponse<ProductVariant>>(
-    `/product-variants/sku/${encodeURIComponent(sku)}`,
+    `/product-variants/admin/sku/${encodeURIComponent(sku)}`,
   );
   if (!response.success) throw new Error("Failed to fetch product variant");
   return response.data;

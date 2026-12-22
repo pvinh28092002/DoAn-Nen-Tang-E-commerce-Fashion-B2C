@@ -16,25 +16,26 @@ type UpdateProductVariantData = {
   isActive?: boolean;
   price?: number;
   stock?: number;
+  expectedStock?: number;
   sku?: string;
-  size?: string;
-  color?: string;
+  size?: string | null;
+  color?: string | null;
   images?: string[];
 };
 
 //Read
 
 export async function getVariantById(id: string) {
-  const variant = await prisma.productVariant.findUnique({ where: { id } });
+  const variant = await prisma.productVariant.findUnique({ where: { id, isActive: true, product: { status: "ACTIVE" } } });
   if (!variant) {
     throw new AppError(404, "Variant not found");
   }
   return variant;
 }
 
-export async function getVariantBySku(sku: string) {
+export async function getVariantBySku(sku: string, admin: boolean) {
   const variant = await prisma.productVariant.findUnique({
-    where: { sku },
+    where: { sku, ...(!admin && { isActive: true, product: { status: "ACTIVE" } }) },
   });
   if (!variant) {
     throw new AppError(404, "Variant not found");
@@ -104,9 +105,9 @@ export async function updateVariant(
       throw new AppError(409, "Variant with this sku already exists");
     }
   }
-  const { productId, stock, ...variantData } = data;
+  const { productId, stock, expectedStock, ...variantData } = data;
   return prisma.productVariant.update({
-    where: { id },
+    where: { id, stockQuantity: expectedStock },
     data: {
       ...variantData,
       ...(stock !== undefined && {

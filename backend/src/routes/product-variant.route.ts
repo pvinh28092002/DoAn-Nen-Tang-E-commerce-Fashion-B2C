@@ -16,6 +16,7 @@ router.use(authenticate);
 
 router.use(requireRole("ADMIN"));
 
+router.get("/admin/sku/:sku", handleGetVariantsBySku);
 router.post("/", handleCreateVariant);
 router.put("/:id", handleUpdateVariant);
 export default router;

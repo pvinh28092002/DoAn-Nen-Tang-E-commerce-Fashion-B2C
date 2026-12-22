@@ -16,14 +16,31 @@ const corsOptions = {
         .filter(Boolean),
     credentials: true,
 };
+const production = process.env.NODE_ENV === "production";
+if (production && (!process.env.FRONTEND_URL?.startsWith("https://") ||
+    !corsOptions.origin.includes(process.env.FRONTEND_URL) ||
+    corsOptions.origin.some(origin => !origin.startsWith("https://") || new URL(origin).origin !== origin))) {
+    throw new Error("Configure trusted HTTPS origins including FRONTEND_URL");
+}
 //Middleware
 app.use(cors(corsOptions));
 app.use(express.json());
+app.post("/api/v1/payments/payos/webhook", handlePayOSWebhook);
+app.use((req, res, next) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    const origin = req.get("Origin");
+    if (!["GET", "HEAD", "OPTIONS"].includes(req.method) &&
+        (origin ? !corsOptions.origin.includes(origin) : production)) {
+        res.status(403).json({ success: false, message: "Untrusted origin" });
+        return;
+    }
+    next();
+});
 app.use(cookieParser());
 //Routes
 app.use("/api/v1", apiRouter);
-app.post("/api/v1/payments/payos/webhook", handlePayOSWebhook);
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+if (!production)
+    app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 //Error handling middleware
 app.use(errorMiddleware);
 // Start the server

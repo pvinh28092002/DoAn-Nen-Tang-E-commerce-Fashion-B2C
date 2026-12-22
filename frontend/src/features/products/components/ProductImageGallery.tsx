@@ -119,19 +119,18 @@ export default function ProductImageGallery({
 
         {cleanImages.length > 1 && (
           <div className="mt-4 flex items-center justify-between px-1">
-            <div className="flex items-center gap-2" role="tablist">
+            <div className="flex items-center gap-1 overflow-x-auto" role="group">
               {cleanImages.map((_, index) => {
                 const isActive = index === activeSlide;
                 return (
                   <button
                     key={index}
                     type="button"
-                    role="tab"
-                    aria-selected={isActive}
+                    aria-pressed={isActive}
                     aria-label={`${index + 1}`}
                     onClick={() => scrollToSlide(index)}
-                    className={`h-2 rounded-full transition-all ${
-                      isActive ? "w-5 bg-[#20201e]" : "w-2 bg-neutral-300"
+                    className={`h-8 shrink-0 rounded-full border-y-[13px] border-transparent bg-clip-padding transition-all ${
+                      isActive ? "w-9 bg-[#20201e]" : "w-6 bg-neutral-300"
                     }`}
                   />
                 );

@@ -31,10 +31,10 @@ export default function ProductVariantEditor({
     try {
       await onSave(variant.id, {
         sku: sku.trim(),
-        size: size.trim() || undefined,
-        color: color.trim() || undefined,
+        size: size.trim() || null,
+        color: color.trim() || null,
         price: Number(price),
-        stock: Number(stock),
+        ...(Number(stock) !== variant.stockQuantity && { stock: Number(stock), expectedStock: variant.stockQuantity }),
         images,
       });
       setIsEditing(false);
@@ -140,7 +140,7 @@ export default function ProductVariantEditor({
               <input
                 type="number"
                 min="0.01"
-                step="any"
+                step="1"
                 value={price}
                 onChange={(event) => setPrice(event.target.value)}
                 required

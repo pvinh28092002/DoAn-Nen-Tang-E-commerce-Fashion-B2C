@@ -1,3 +1,4 @@
+import { canCancel } from "../features/orders/status-rules";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useLanguage } from "../context/LanguageContext";
@@ -208,7 +209,7 @@ export default function OrdersPage() {
                   </p>
 
                   <div className="flex items-center gap-3">
-                    {order.status === "PENDING" && (
+                    {canCancel(order) && (
                       <button
                         type="button"
                         disabled={cancellingId === order.id}

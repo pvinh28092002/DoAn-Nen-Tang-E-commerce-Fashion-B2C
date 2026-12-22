@@ -8,7 +8,7 @@ import { formatPrice } from "../lib/format-price";
 
 function CartSkeleton() {
   return (
-    <div className="grid gap-10 lg:grid-cols-3 animate-pulse">
+    <div className="grid gap-6 lg:grid-cols-3 lg:gap-10 animate-pulse">
       <div className="space-y-5 lg:col-span-2">
         {[1, 2, 3].map((item) => (
           <div key={item} className="flex gap-5 border-b pb-6">
@@ -153,7 +153,7 @@ export default function CartPage() {
             </Link>
           </div>
 
-          <div className="grid gap-10 lg:grid-cols-3">
+          <div className="grid gap-6 lg:grid-cols-3 lg:gap-10">
             <section className="space-y-2 lg:col-span-2">
               {cartItems.map((item) => (
                 <CartItemCard

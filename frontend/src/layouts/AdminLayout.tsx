@@ -133,7 +133,7 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      <main className="mx-auto min-h-[calc(100svh-4rem)] max-w-7xl px-5 py-6 md:min-h-screen md:px-8 md:py-8">
+      <main className="admin-content mx-auto min-w-0 min-h-[calc(100svh-4rem)] max-w-7xl px-5 py-6 md:min-h-screen md:px-8 md:py-8">
         <Outlet />
       </main>
     </div>

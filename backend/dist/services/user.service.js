@@ -60,11 +60,11 @@ export async function updateUser(id, data) {
     const userData = {
         name: data.name,
         email: data.email,
-        passwordHash: data.passwordHash,
     };
     return prisma.user.update({
         where: { id },
         data: userData,
+        select: userPublicSelect,
     });
 }
 //Delete

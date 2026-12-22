@@ -10,6 +10,7 @@ const payOS = new PayOS({
 });
 export async function createOrder(userId, orderData) {
     const { paymentMethod } = orderData;
+    const orderCode = paymentMethod === "BANK_TRANSFER" ? randomInt(100_000_000, 1_000_000_000) : null;
     const cartItems = await prisma.cartItem.findMany({
         where: {
             cart: {
@@ -28,8 +29,19 @@ export async function createOrder(userId, orderData) {
     if (!cartItems || cartItems.length === 0) {
         throw new AppError(400, "No items in the cart to create an order.");
     }
-    //validate stock availability for each item
+    if (orderData.expectedItems) {
+        const expected = new Map(orderData.expectedItems.map(item => [item.id, item]));
+        if (expected.size !== cartItems.length || cartItems.some(item => {
+            const shown = expected.get(item.id);
+            return shown?.quantity !== item.quantity || !item.variant.price.eq(shown.price);
+        })) {
+            throw new AppError(409, "Cart or prices changed. Refresh checkout to review the new total.");
+        }
+    }
     for (const item of cartItems) {
+        if (item.quantity <= 0 || !item.variant.price.isInteger() || item.variant.price.lt(0)) {
+            throw new AppError(409, "Invalid quantity or VND price");
+        }
         if (!item.variant.isActive) {
             throw new AppError(400, `Product variant ${item.variant.sku} is no longer available.`);
         }
@@ -44,6 +56,8 @@ export async function createOrder(userId, orderData) {
     }
     const subtotal = cartItems.reduce((sum, item) => sum.plus(item.variant.price.mul(item.quantity)), new Prisma.Decimal(0));
     const totalAmount = subtotal.plus(shippingFee);
+    if (!Number.isSafeInteger(totalAmount.toNumber()))
+        throw new AppError(400, "Invalid VND total");
     //Validate address
     let deliveryAddress;
     if ("addressId" in orderData) {
@@ -92,6 +106,7 @@ export async function createOrder(userId, orderData) {
                 payment: {
                     create: {
                         method: paymentMethod,
+                        payosOrderCode: orderCode,
                         status: "PENDING",
                     },
                 },
@@ -120,6 +135,8 @@ export async function createOrder(userId, orderData) {
                 where: {
                     id: item.variantId,
                     isActive: true,
+                    price: item.variant.price,
+                    product: { status: "ACTIVE" },
                     stockQuantity: { gte: item.quantity },
                 },
                 data: {
@@ -127,13 +144,14 @@ export async function createOrder(userId, orderData) {
                 },
             });
             if (result.count !== 1) {
-                throw new AppError(409, `Insufficient stock for product: ${item.variant.product.name}`);
+                throw new AppError(409, `Availability or price changed: ${item.variant.product.name}`);
             }
         });
         await Promise.all(stockUpdatePromises);
         const deletedItems = await tx.cartItem.deleteMany({
             where: {
                 cart: { userId },
+                OR: cartItems.map(({ id, quantity, variantId }) => ({ id, quantity, variantId })),
             },
         });
         if (deletedItems.count !== cartItems.length) {
@@ -141,58 +159,75 @@ export async function createOrder(userId, orderData) {
         }
         return order;
     });
-    if (paymentMethod === "BANK_TRANSFER") {
+    if (orderCode !== null) {
         const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:5173";
-        const orderCode = randomInt(100_000_000, 1_000_000_000);
+        const returnUrl = frontendUrl + "/orders/" + newOrder.id + "/success";
         let paymentLink;
         try {
             paymentLink = await payOS.paymentRequests.create({
                 orderCode,
-                amount: Number(totalAmount.toFixed(0)),
-                description: `Order ${newOrder.id}`.slice(0, 25),
-                returnUrl: `${frontendUrl}/orders/${newOrder.id}/success`,
-                cancelUrl: `${frontendUrl}/orders/${newOrder.id}/success`,
-            });
-            await prisma.payment.update({
-                where: { orderId: newOrder.id },
-                data: { payosOrderCode: orderCode },
+                amount: totalAmount.toNumber(),
+                description: "Order " + orderCode,
+                returnUrl,
+                cancelUrl: returnUrl + "?interrupted=1",
             });
         }
-        catch (error) {
-            if (paymentLink)
-                await payOS.paymentRequests
-                    .cancel(orderCode, "Order setup failed")
-                    .catch(() => undefined);
+        catch {
             await cancelOrderById(userId, newOrder.id);
-            throw error;
+            throw new AppError(502, "Payment link unavailable. Check order history before retrying.");
         }
-        return { ...newOrder, paymentCheckoutUrl: paymentLink.checkoutUrl };
+        const current = await getOrderById(userId, newOrder.id);
+        if (current.status === "CANCELLED") {
+            await closeLink(orderCode);
+            throw new AppError(409, "Order already cancelled");
+        }
+        return { ...current, paymentCheckoutUrl: paymentLink.checkoutUrl };
     }
     return newOrder;
 }
+async function closeLink(code) {
+    try {
+        await payOS.paymentRequests.cancel(code, "Order cancelled");
+    }
+    catch {
+        console.warn("PayOS link cancellation not confirmed");
+    }
+}
 export async function processPayOSWebhook(webhook) {
-    const data = await payOS.webhooks.verify(webhook);
-    const payment = await prisma.payment.findUnique({
-        where: { payosOrderCode: data.orderCode },
-        include: { order: true },
-    });
-    if (!payment)
+    const data = await payOS.webhooks.verify(webhook).catch(() => { throw new AppError(400, "Invalid PayOS webhook"); });
+    if (data.code !== "00")
         return;
-    if (Number(payment.order.totalAmount) !== data.amount) {
-        throw new AppError(400, "Payment does not match an order");
+    if (data.orderCode <= 0 || data.orderCode > 2147483647 || !data.reference || data.currency !== "VND") {
+        throw new AppError(400, "Invalid payment reference or currency");
     }
-    if (data.code === "00" && payment.status !== "COMPLETED") {
-        await prisma.$transaction([
-            prisma.payment.update({
-                where: { id: payment.id },
-                data: { status: "COMPLETED" },
-            }),
-            prisma.order.update({
-                where: { id: payment.orderId },
-                data: { paymentStatus: "COMPLETED" },
-            }),
-        ]);
-    }
+    await prisma.$transaction(async (tx) => {
+        const payment = await tx.payment.findUnique({
+            where: { payosOrderCode: data.orderCode },
+            include: { order: true },
+        });
+        if (!payment) {
+            console.warn("Unmatched PayOS webhook");
+            return;
+        }
+        if (payment.method !== "BANK_TRANSFER" || !payment.order.totalAmount.eq(data.amount)) {
+            throw new AppError(400, "Payment does not match an order");
+        }
+        if (payment.order.paymentStatus !== payment.status)
+            throw new AppError(409, "Inconsistent payment");
+        if (payment.status === "COMPLETED" || payment.status === "REFUNDED")
+            return;
+        // A late transfer settles the payment even if cancellation won the order lock.
+        const changed = await tx.order.updateMany({
+            where: { id: payment.orderId, paymentStatus: payment.status },
+            data: { paymentStatus: "COMPLETED" },
+        });
+        if (changed.count) {
+            await tx.payment.update({
+                where: { id: payment.id, status: payment.status },
+                data: { status: "COMPLETED", transactionId: data.reference },
+            });
+        }
+    });
 }
 export async function getOrders(userId) {
     const orders = await prisma.order.findMany({
@@ -208,13 +243,14 @@ export async function getOrders(userId) {
     return orders;
 }
 export async function cancelOrderById(userId, orderId) {
-    return prisma.$transaction(async (tx) => {
+    const cancelled = await prisma.$transaction(async (tx) => {
         const existingOrder = await tx.order.findFirst({
             where: {
                 id: orderId,
-                userId,
+                ...(userId !== null && { userId }),
             },
             include: {
+                payment: true,
                 items: true,
             },
         });
@@ -224,11 +260,15 @@ export async function cancelOrderById(userId, orderId) {
         if (existingOrder.status !== "PENDING") {
             throw new AppError(400, "Only pending orders can be cancelled");
         }
-        // Change status only if it is still PENDING.
+        const { payment, paymentStatus } = existingOrder;
+        if (payment?.status !== paymentStatus || !["PENDING", "FAILED"].includes(paymentStatus)) {
+            throw new AppError(409, "Only unpaid orders with consistent payment records can be cancelled");
+        }
         const result = await tx.order.updateMany({
             where: {
                 id: orderId,
-                userId,
+                userId: existingOrder.userId,
+                paymentStatus,
                 status: "PENDING",
             },
             data: {
@@ -251,7 +291,7 @@ export async function cancelOrderById(userId, orderId) {
                 },
             });
         }
-        return tx.order.findUnique({
+        return tx.order.findUniqueOrThrow({
             where: { id: orderId },
             include: {
                 items: true,
@@ -262,6 +302,9 @@ export async function cancelOrderById(userId, orderId) {
         maxWait: 10_000,
         timeout: 20_000,
     });
+    if (cancelled.payment?.payosOrderCode)
+        await closeLink(cancelled.payment.payosOrderCode);
+    return cancelled;
 }
 export async function getOrderById(userId, orderId) {
     const order = await prisma.order.findUnique({
@@ -305,58 +348,91 @@ export async function getAllOrdersAdmin(query) {
     };
 }
 export async function updateOrderStatus(orderId, updateData) {
-    const { orderStatus, paymentStatus } = updateData;
-    if (orderStatus === undefined && paymentStatus === undefined) {
-        throw new AppError(400, "At least one status must be provided");
-    }
-    // Keep order and payment changes in the same transaction.
+    const { orderStatus, paymentStatus, refundConfirmed } = updateData;
+    if (!!orderStatus === !!paymentStatus)
+        throw new AppError(400, "Change one status at a time");
+    if (orderStatus === "CANCELLED")
+        return cancelOrderById(null, orderId);
     return prisma.$transaction(async (tx) => {
-        const existingOrder = await tx.order.findUnique({
+        const order = await tx.order.findUnique({
             where: { id: orderId },
             include: { payment: true },
         });
-        if (!existingOrder) {
+        if (!order)
             throw new AppError(404, "Order not found");
+        if (order.payment?.status !== order.paymentStatus)
+            throw new AppError(409, "Missing or inconsistent payment");
+        const { status, payment } = order;
+        const paid = payment.status === "COMPLETED";
+        const cod = payment.method === "COD";
+        if (orderStatus) {
+            const next = { PENDING: "PROCESSING", PROCESSING: "SHIPPED", SHIPPED: "DELIVERED", DELIVERED: null, CANCELLED: null };
+            if (next[status] !== orderStatus || !(paid || (cod && payment.status === "PENDING"))) {
+                throw new AppError(409, "Invalid order step or payment not ready");
+            }
         }
-        if (existingOrder.status === "CANCELLED") {
-            throw new AppError(400, "Cannot change the status of a cancelled order");
+        else {
+            const collection = cod && status !== "CANCELLED" && ["PENDING", "FAILED"].includes(payment.status) && paymentStatus === "COMPLETED";
+            const refund = paid && refundConfirmed && paymentStatus === "REFUNDED" && (status === "CANCELLED" || status === "DELIVERED");
+            if (!collection && !refund)
+                throw new AppError(409, "Invalid or unconfirmed payment change");
         }
-        if (orderStatus === "CANCELLED") {
-            throw new AppError(400, "Use the cancellation flow to cancel an order");
-        }
-        if (paymentStatus !== undefined && !existingOrder.payment) {
-            throw new AppError(409, "Cannot update payment status because this order has no payment record");
-        }
-        // Update the order fields that were actually provided.
-        const updatedOrder = await tx.order.update({
-            where: { id: orderId },
-            data: {
-                ...(orderStatus !== undefined && {
-                    status: orderStatus,
-                }),
-                ...(paymentStatus !== undefined && {
-                    paymentStatus,
-                }),
-            },
+        const changed = await tx.order.updateMany({
+            where: { id: orderId, status, paymentStatus: payment.status },
+            data: { status: orderStatus, paymentStatus },
         });
-        // Update the related payment only when requested.
-        if (paymentStatus !== undefined) {
+        if (!changed.count)
+            throw new AppError(409, "Order changed. Refresh before retrying.");
+        if (paymentStatus) {
             await tx.payment.update({
-                where: { orderId },
+                where: { orderId, status: payment.status },
                 data: { status: paymentStatus },
             });
         }
-        // Return the complete updated order.
-        return tx.order.findUnique({
-            where: { id: updatedOrder.id },
-            include: {
-                items: true,
-                payment: true,
-            },
+        return tx.order.findUniqueOrThrow({
+            where: { id: orderId },
+            include: { items: true, payment: true },
         });
-    }, {
-        maxWait: 10_000,
-        timeout: 20_000,
     });
+}
+export async function dashboard(range) {
+    const offset = 7 * 3600000;
+    const day = 86400000;
+    const today = Math.floor((Date.now() + offset) / day) * day - offset;
+    const since = range === "all" ? null : new Date(today - (Number(range) - 1) * day);
+    const where = since ? { createdAt: { gte: since } } : {};
+    const reconciliation = { status: "CANCELLED", paymentStatus: "COMPLETED" };
+    const paid = Prisma.sql `
+    JOIN "Payment" p ON p."orderId" = o.id
+    WHERE o.status <> 'CANCELLED' AND o."paymentStatus" = 'COMPLETED' AND p.status = 'COMPLETED'
+    ${since ? Prisma.sql `AND o."createdAt" >= ${since}::timestamp` : Prisma.empty}`;
+    const [statuses, customers, products, recent, lowStock, alerts, alertCount, trend, best] = await prisma.$transaction([
+        prisma.order.groupBy({ by: ["status"], where, _count: true }),
+        prisma.user.count({ where: { role: "CUSTOMER" } }),
+        prisma.product.count({ where: { status: "ACTIVE" } }),
+        prisma.order.findMany({ where, orderBy: { createdAt: "desc" }, take: 6,
+            select: { id: true, status: true, totalAmount: true, createdAt: true } }),
+        prisma.productVariant.findMany({
+            where: { isActive: true, product: { status: "ACTIVE" }, stockQuantity: { lte: 5 } },
+            orderBy: { stockQuantity: "asc" }, take: 8,
+            select: { productId: true, sku: true, stockQuantity: true },
+        }),
+        prisma.order.findMany({ where: reconciliation, orderBy: { updatedAt: "desc" }, take: 8,
+            select: { id: true, totalAmount: true } }),
+        prisma.order.count({ where: reconciliation }),
+        prisma.$queryRaw `
+        SELECT to_char(o."createdAt" + interval '7 hours', ${range === "all" ? "YYYY-MM" : "YYYY-MM-DD"}) AS period,
+               SUM(o."totalAmount")::text AS sales
+        FROM "Order" o ${paid} GROUP BY 1 ORDER BY 1`,
+        prisma.$queryRaw `
+        SELECT product.id, product.name, SUM(i.quantity)::int AS units
+        FROM "OrderItem" i JOIN "ProductVariant" v ON v.id = i."variantId"
+        JOIN "Product" product ON product.id = v."productId"
+        JOIN "Order" o ON o.id = i."orderId" ${paid}
+        GROUP BY product.id ORDER BY units DESC, product.id LIMIT 6`,
+    ], { isolationLevel: "RepeatableRead" });
+    const orders = statuses.reduce((sum, row) => sum + row._count, 0);
+    const sales = trend.reduce((sum, row) => sum.plus(row.sales), new Prisma.Decimal(0));
+    return { orders, sales, customers, products, statuses, recent, lowStock, alerts, alertCount, trend, best };
 }
 //# sourceMappingURL=order.service.js.map

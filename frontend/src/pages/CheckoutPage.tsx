@@ -90,11 +90,12 @@ export default function CheckoutPage() {
   }, [refreshKey]);
 
   async function handleCheckout(data: CheckoutRequest) {
+    if (payment || isSubmitting) return;
     try {
       setIsSubmitting(true);
       setError(null);
 
-      const order = await checkout(data);
+      const order = await checkout(data, cartItems);
       if (data.paymentMethod === "BANK_TRANSFER" && order.paymentCheckoutUrl) {
         setPayment({ orderId: order.id, url: order.paymentCheckoutUrl });
       } else navigate(`/orders/${order.id}/success`);
@@ -164,7 +165,7 @@ export default function CheckoutPage() {
               checkoutUrl={payment.url}
               returnUrl={`${window.location.origin}/orders/${payment.orderId}/success`}
               onSuccess={() => navigate(`/orders/${payment.orderId}/success`)}
-              onExit={() => navigate(`/orders/${payment.orderId}/success`)}
+              onExit={() => navigate(`/orders/${payment.orderId}/success?interrupted=1`)}
             />
           )}
           {displayError && (
@@ -182,12 +183,12 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          <div className="grid gap-10 lg:grid-cols-3">
+          <div className="grid gap-6 lg:grid-cols-3 lg:gap-10">
             <section className="lg:col-span-2">
               <CheckoutForm
                 addresses={addresses}
                 onSubmit={handleCheckout}
-                isSubmitting={isSubmitting}
+                isSubmitting={isSubmitting || !!payment}
                 hasUnavailableItems={hasUnavailableItems}
               />
             </section>

@@ -14,7 +14,7 @@ export async function handleGetVariantById(req, res, next) {
 }
 export async function handleGetVariantsBySku(req, res, next) {
     try {
-        const variant = await getVariantBySku(req.params.sku);
+        const variant = await getVariantBySku(req.params.sku, req.user?.role === "ADMIN");
         res.status(200).json({
             success: true,
             data: variant,

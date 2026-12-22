@@ -64,6 +64,7 @@ export default function LoginForm() {
           id="email"
           name="email"
           type="email"
+          autoComplete="email"
           value={formData.email}
           onChange={handleFormChange}
           className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
@@ -79,6 +80,7 @@ export default function LoginForm() {
           id="password"
           name="password"
           type="password"
+          autoComplete="current-password"
           value={formData.password}
           onChange={handleFormChange}
           className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"

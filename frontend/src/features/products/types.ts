@@ -92,8 +92,8 @@ export interface CreateProductVariantInput {
 
 /** Payload accepted by PUT /product-variants/:id. */
 export type UpdateProductVariantInput = Partial<
-  Omit<CreateProductVariantInput, "productId">
-> & { isActive?: boolean };
+  Omit<CreateProductVariantInput, "productId" | "size" | "color">
+> & { isActive?: boolean; size?: string | null; color?: string | null; expectedStock?: number };
 
 export interface ApiResponse<T> {
   success: boolean;

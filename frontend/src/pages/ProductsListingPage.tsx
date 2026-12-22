@@ -481,7 +481,7 @@ export default function ProductsListingPage() {
 
           {isLoading && (
             <div
-              className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10"
+              className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10"
               aria-label={t.common.loading}
             >
               {Array.from({ length: 6 }, (_, index) => (
@@ -587,7 +587,7 @@ export default function ProductsListingPage() {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
               <ProductFilterSidebar
                 {...filterSidebarProps}
                 showHeading={false}

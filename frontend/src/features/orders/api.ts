@@ -1,3 +1,4 @@
+import type { CartItem } from "../carts/types";
 import { apiRequest } from "../../lib/api-client";
 import type {
   ApiResponse,
@@ -8,10 +9,13 @@ import type {
   UpdateOrderStatusInput,
 } from "./types";
 
-export async function checkout(data: CheckoutRequest): Promise<Order> {
+export async function checkout(data: CheckoutRequest, items: CartItem[]): Promise<Order> {
   const response = await apiRequest<ApiResponse<Order>>("/orders/checkout", {
     method: "POST",
-    body: data,
+    body: {
+      ...data,
+      expectedItems: items.map(({ id, quantity, variant }) => ({ id, quantity, price: Number(variant.price) })),
+    },
   });
 
   if (!response.success) {

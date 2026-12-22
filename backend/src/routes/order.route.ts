@@ -1,6 +1,7 @@
 // src/routes/order.route.ts
 import { Router } from "express";
 import {
+  handleDashboard,
   handleCreateOrder,
   handleGetOrders,
   handleGetOrderById,
@@ -23,6 +24,7 @@ router.post("/:orderId/cancel", handleCancelOrder);
 //Admin routes
 
 router.use(requireRole("ADMIN"));
+router.get("/admin/dashboard", handleDashboard);
 router.get("/admin/all", handleGetAllOrdersAdmin);
 router.patch("/admin/:orderId/status", handleUpdateOrderStatusAdmin);
 export default router;

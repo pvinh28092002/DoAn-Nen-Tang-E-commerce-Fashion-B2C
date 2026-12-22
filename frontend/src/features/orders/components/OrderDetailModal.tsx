@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLanguage } from "../../../context/LanguageContext";
 import type { Order, UpdateOrderStatusInput } from "../types";
-import { nextOrderStatuses, nextPaymentStatuses } from "../status-rules";
+import { adminActions } from "../status-rules";
 import { formatPrice } from "../../../lib/format-price";
 
 interface OrderDetailModalProps {
@@ -15,13 +15,19 @@ export default function OrderDetailModal({
   onClose,
   onUpdateStatus,
 }: OrderDetailModalProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [isSaving, setIsSaving] = useState(false);
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function saveStatus(input: UpdateOrderStatusInput) {
+    const vi = lang === "vi";
+    if (input.paymentStatus === "REFUNDED") {
+      if (!window.confirm(vi ? "Đã hoàn tiền thực tế? Thao tác này chỉ ghi nhận kết quả." : "Has the refund been issued? This only records it.")) return;
+      input.refundConfirmed = true;
+    } else if (input.paymentStatus && !window.confirm(vi ? "Đã thu đủ tiền COD?" : "Full COD amount received?")) return;
+    if (input.orderStatus === "CANCELLED" && !window.confirm(vi ? "Hủy đơn và hoàn kho?" : "Cancel and restore stock?")) return;
     setIsSaving(true);
     setError(null);
     setNotice(null);
@@ -39,8 +45,7 @@ export default function OrderDetailModal({
     }
   }
 
-  const availableOrderStatuses = nextOrderStatuses[order.status];
-  const availablePaymentStatuses = nextPaymentStatuses[order.paymentStatus];
+  const { orders: availableOrderStatuses, payments: availablePaymentStatuses } = adminActions(order);
 
   return (
     <div
@@ -111,7 +116,7 @@ export default function OrderDetailModal({
             <button
               type="button"
               onClick={() => setIsEditingStatus((editing) => !editing)}
-              disabled={isSaving || order.status === "CANCELLED"}
+              disabled={isSaving || (!availableOrderStatuses.length && !availablePaymentStatuses.length)}
               className="w-full rounded-md border border-gray-300 bg-black px-3 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isEditingStatus
@@ -120,7 +125,7 @@ export default function OrderDetailModal({
             </button>
           </div>
 
-          {isEditingStatus && order.status !== "CANCELLED" && (
+          {isEditingStatus && (
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm">
                 <span className="mb-1 block text-gray-600">
@@ -183,7 +188,10 @@ export default function OrderDetailModal({
             </div>
           )}
 
-          {order.status === "CANCELLED" && (
+          {order.status === "CANCELLED" && order.paymentStatus === "COMPLETED" && (
+            <p role="alert" className="text-amber-800">{lang === "vi" ? "Đã thu tiền sau khi hủy. Cần đối soát." : "Paid on a cancelled order. Reconcile payment."}</p>
+          )}
+          {order.status === "CANCELLED" && !availablePaymentStatuses.length && (
             <p className="text-sm text-gray-500">
               {t.admin.orders.cancelledNoChange}
             </p>

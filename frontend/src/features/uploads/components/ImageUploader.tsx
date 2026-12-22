@@ -11,7 +11,7 @@ export default function ImageUploader({
   images,
   onChange,
 }: ImageUploaderProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,6 +70,7 @@ export default function ImageUploader({
 
             <button
               type="button"
+              aria-label={lang === "vi" ? "Xóa ảnh" : "Remove image"}
               onClick={() => handleRemove(imageUrl)}
               disabled={uploading}
               className="absolute right-1 top-1 rounded-full bg-black/70 px-2 py-1 text-xs text-white"
@@ -82,6 +83,7 @@ export default function ImageUploader({
 
       <input
         type="file"
+        aria-label={t.admin.products.productImages}
         accept="image/*"
         multiple
         disabled={uploading}
@@ -89,7 +91,7 @@ export default function ImageUploader({
           void handleUpload(event.target.files);
           event.target.value = "";
         }}
-        className="block w-full text-sm"
+        className="block w-full text-sm file:mr-3 file:rounded-md file:bg-neutral-900 file:px-4 file:py-2 file:text-white"
       />
 
       {uploading && (
@@ -98,7 +100,7 @@ export default function ImageUploader({
         </p>
       )}
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     </div>
   );
 }

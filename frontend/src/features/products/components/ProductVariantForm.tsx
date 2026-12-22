@@ -36,7 +36,7 @@ export default function ProductVariantForm({
     const numericStock = Number(stock);
     if (
       !sku.trim() ||
-      !Number.isFinite(numericPrice) ||
+      !Number.isSafeInteger(numericPrice) ||
       numericPrice <= 0 ||
       !Number.isInteger(numericStock) ||
       numericStock < 0
@@ -116,7 +116,7 @@ export default function ProductVariantForm({
         <input
           type="number"
           min="0.01"
-          step="any"
+          step="1"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
           required

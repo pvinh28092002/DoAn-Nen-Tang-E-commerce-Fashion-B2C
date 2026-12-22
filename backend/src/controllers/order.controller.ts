@@ -5,6 +5,7 @@ import {
   updateOrderStatusSchema,
 } from "../schemas/order.schema.js";
 import {
+  dashboard,
   createOrder,
   getOrders,
   getOrderById,
@@ -13,6 +14,15 @@ import {
   updateOrderStatus,
   processPayOSWebhook,
 } from "../services/order.service.js";
+
+export async function handleDashboard(req: Request, res: Response) {
+  const range = req.query.range ?? "30";
+  if (range !== "7" && range !== "30" && range !== "all") {
+    res.status(400).json({ success: false, message: "Invalid date range" });
+    return;
+  }
+  res.json({ success: true, data: await dashboard(range) });
+}
 
 export async function handlePayOSWebhook(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

@@ -50,7 +50,6 @@ export async function getUserProfile(userId: string) {
 type UpdateUserData = {
   name?: string;
   email?: string;
-  passwordHash?: string;
 };
 
 //Update
@@ -73,11 +72,11 @@ export async function updateUser(id: string, data: UpdateUserData) {
   const userData: UserUpdateInput = {
     name: data.name,
     email: data.email,
-    passwordHash: data.passwordHash,
   };
   return prisma.user.update({
     where: { id },
     data: userData,
+    select: userPublicSelect,
   });
 }
 

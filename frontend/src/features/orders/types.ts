@@ -8,7 +8,8 @@ export type OrderStatus =
 export type PaymentStatus = "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED";
 
 export interface UpdateOrderStatusInput {
-  orderStatus?: Exclude<OrderStatus, "CANCELLED">;
+  orderStatus?: OrderStatus;
+  refundConfirmed?: boolean;
   paymentStatus?: PaymentStatus;
 }
 
