@@ -1,12 +1,19 @@
 import { prisma } from "../config/prisma.js";
 import { AppError } from "../errors/app-error.js";
+export const activeVariantImages = {
+    where: { isActive: true },
+    orderBy: { id: "asc" },
+    select: { images: true },
+};
 export async function getCart(userId) {
     const cart = await prisma.cart.findUnique({
         where: { userId },
         include: {
             items: {
                 include: {
-                    variant: { include: { product: { select: { name: true, status: true } } } },
+                    variant: { include: { product: { select: {
+                                    name: true, status: true, variants: activeVariantImages,
+                                } } } },
                 },
             },
         },

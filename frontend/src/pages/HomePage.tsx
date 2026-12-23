@@ -114,7 +114,7 @@ export default function HomePage() {
         </p>
       )}
       {(isLoading || newArrivals.length > 0) && (
-        <section className="mx-auto max-w-7xl px-5 py-16 md:px-8 md:py-20">
+        <section className="mx-auto max-w-[1920px] px-5 py-16 md:px-8 md:py-20">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
@@ -157,7 +157,7 @@ export default function HomePage() {
       )}
 
       {cards.length > 0 && (
-        <section className="mx-auto max-w-7xl px-5 pb-16 pt-6 md:px-8 md:pb-24">
+        <section className="mx-auto max-w-[1920px] px-5 pb-16 pt-6 md:px-8 md:pb-24">
           <h2 className="mb-8 font-display text-2xl font-semibold tracking-tight md:text-3xl">
             {t.home.categories}
           </h2>
@@ -196,7 +196,7 @@ export default function HomePage() {
         </section>
       )}
 
-      <section className="grid bg-surface md:grid-cols-[3fr_2fr]">
+      <section className="grid  md:grid-cols-[3fr_2fr]">
         <div className="relative grid min-h-64 place-items-center md:min-h-[clamp(24rem,34vw,40rem)]">
           <span
             aria-hidden="true"
@@ -208,7 +208,7 @@ export default function HomePage() {
             src={bannerImage}
             alt=""
             loading="lazy"
-            className="absolute inset-0 size-full bg-surface object-cover object-top"
+            className="absolute inset-0 size-full  object-cover object-top"
             onError={(event) => {
               event.currentTarget.hidden = true;
             }}

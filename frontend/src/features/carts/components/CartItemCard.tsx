@@ -1,5 +1,4 @@
-import { productImageUrl } from "../../products/utils";
-// src/features/cart/components/CartItemCard.tsx
+import ItemThumbnail from "../../products/components/ItemThumbnail";
 import { useState } from "react";
 import { useLanguage } from "../../../context/LanguageContext";
 import { formatPrice } from "../../../lib/format-price";
@@ -23,11 +22,6 @@ export default function CartItemCard({
   const { variant, quantity } = item;
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const [failed, setFailed] = useState(false);
-  const imageUrl = !failed && variant.images[0]
-    ? productImageUrl(variant.images[0], 300)
-    : null;
 
   const unitPrice = Number(variant.price);
   const lineTotal = unitPrice * quantity;
@@ -76,26 +70,7 @@ export default function CartItemCard({
 
   return (
     <article className="flex gap-4 border-b border-line py-6">
-      {/* Image */}
-      <div className="aspect-product w-24 shrink-0 self-start md:w-32 overflow-hidden bg-neutral-100">
-        {imageUrl ? (
-          <img
-            src={imageUrl}
-            onError={() => setFailed(true)}
-            alt={
-              variantLabel || variant.product?.name || t.cart.fallbackProduct
-            }
-            loading="lazy"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <span className="text-xs uppercase tracking-[0.2em] text-neutral-400">
-              VINH.
-            </span>
-          </div>
-        )}
-      </div>
+      <ItemThumbnail item={item} className="w-24 self-start md:w-32" />
 
       {/* Details */}
       <div className="flex min-w-0 flex-1 flex-col gap-4 justify-between">

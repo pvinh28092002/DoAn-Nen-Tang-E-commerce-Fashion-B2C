@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 import { Prisma } from "../generated/prisma/client.js";
 import { closeUnpaidLinks, lockOrder } from "./payment.service.js";
+import { activeVariantImages } from "./cart.service.js";
 
 type CheckoutData = z.infer<typeof checkoutSchema>;
 type AdminOrdersQuery = z.infer<typeof adminOrdersQuerySchema>;
@@ -26,7 +27,7 @@ export async function createOrder(
     include: {
       variant: {
         include: {
-          product: { include: { variants: { where: { isActive: true }, select: { images: true } } } },
+          product: { include: { variants: activeVariantImages } },
         },
       },
     },
@@ -111,8 +112,8 @@ export async function createOrder(
   const orderItemsData = cartItems.map((item) => ({
     variantId: item.variantId,
     productName: item.variant.product.name,
-    variantImage: item.variant.images[0],
-    productImage: item.variant.product.variants.flatMap(v => v.images).find(url => url && url !== item.variant.images[0]),
+    variantImage: item.variant.images.find(url => url.trim()),
+    productImage: item.variant.product.variants.flatMap(v => v.images).find(url => url.trim() && !item.variant.images.includes(url)),
     size: item.variant.size ?? "",
     color: item.variant.color ?? "",
     sku: item.variant.sku,
@@ -198,7 +199,7 @@ export async function createOrder(
 const customerDetails = {
   items: { include: { variant: { select: {
     images: true,
-    product: { select: { variants: { where: { isActive: true }, select: { images: true } } } },
+    product: { select: { variants: activeVariantImages } },
   } } } },
   payment: { include: { attempts: { orderBy: { code: "desc" }, take: 1, select: { status: true } } } },
 } as const;

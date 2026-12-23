@@ -226,7 +226,13 @@ assert.equal((await pay(delayed, "retry")).status, "COMPLETED");
 await webhook(replacement);
 assert.equal(await stock(), 2);
 await prisma.productVariant.update({ where: { id: variant.id }, data: { stockQuantity: 3 } });
+const siblingImage = "https://example.invalid/sibling.jpg";
+await prisma.productVariant.create({ data: {
+  productId: variant.productId, sku: fake + "-L", size: "L", price: 12000, images: [siblingImage],
+}});
 const race = await start();
+assert.equal(race.items[0].variantImage, null);
+assert.equal(race.items[0].productImage, siblingImage);
 await Promise.all([cancel(race, [200, 409]), webhook(race)]);
 const settled = await read(race);
 assert.equal(settled.payment.status, "COMPLETED");
@@ -234,6 +240,9 @@ assert.equal(settled.paymentStatus, "COMPLETED");
 assert.equal(await stock(), settled.status === "CANCELLED" ? 3 : 2);
 const baseline = await stock();
 await add();
+const [cartRow] = (await api("/carts", user)).data;
+assert.deepEqual(cartRow.variant.images, []);
+assert.deepEqual(cartRow.variant.product.variants.flatMap(v => v.images), [siblingImage]);
 const line = await prisma.cartItem.findFirstOrThrow({ where: { variantId: variant.id } });
 const draft = { address, paymentMethod: "COD", expectedItems: [{ id: line.id, quantity: 1, price: 1 }] };
 await api("/orders/checkout", user, draft, "POST", 409);

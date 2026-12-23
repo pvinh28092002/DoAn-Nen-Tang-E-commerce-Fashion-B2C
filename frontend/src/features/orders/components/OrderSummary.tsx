@@ -1,5 +1,6 @@
 import { useLanguage } from "../../../context/LanguageContext";
 import type { CartItem } from "../../carts/types";
+import ItemThumbnail from "../../products/components/ItemThumbnail";
 import { formatPrice } from "../../../lib/format-price";
 
 interface OrderSummaryProps {
@@ -28,8 +29,9 @@ export default function OrderSummary({ items }: OrderSummaryProps) {
             .join(" / ");
 
           return (
-            <div key={item.id} className="flex justify-between gap-4 text-sm">
-              <div>
+            <div key={item.id} className="flex items-start gap-3 text-sm">
+              <ItemThumbnail item={item} className="w-14" />
+              <div className="min-w-0 flex-1">
                 <p className="font-medium">
                   {item.variant.product?.name ?? t.cart.fallbackProduct}
                 </p>

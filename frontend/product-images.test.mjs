@@ -14,6 +14,12 @@ test("Selected photos lead, with stable unique gallery entries", () => {
   assert.equal(productImageUrl("https://example.org/p.jpg", 900), "https://example.org/p.jpg");
 });
 
+test("An empty variant falls back to a sibling after any saved photos", () => {
+  const variants = [{ images: [] }, { images: [" ", "sibling"] }];
+  assert.deepEqual(getProductImages(variants, variants[0]), ["sibling"]);
+  assert.deepEqual(getProductImages(variants, { images: ["snapshot", ""] }), ["snapshot", "sibling"]);
+});
+
 test("Card prices exclude inactive and sold out SKUs", () => {
   const sku = { price: "350000", stockQuantity: 1, isActive: true };
   const variants = [{ ...sku, price: "1", isActive: false }, { ...sku, stockQuantity: 0 }];

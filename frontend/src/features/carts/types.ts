@@ -1,7 +1,7 @@
 import type { ProductStatus, ProductVariant } from "../products/types";
 
 export type CartProductVariant = ProductVariant & {
-  product?: { name: string; status: ProductStatus };
+  product?: { name: string; status: ProductStatus; variants: { images: string[] }[] };
 };
 
 export interface ApiResponse<T> {

@@ -9,7 +9,9 @@ export function getProductThumbnail(product: Product): string | null {
   );
 }
 
-export function getProductImages(variants: ProductVariant[], selected?: ProductVariant): string[] {
+type VariantImages = Pick<ProductVariant, "images">;
+
+export function getProductImages(variants: VariantImages[], selected?: VariantImages): string[] {
   const urls = [...(selected?.images ?? []), ...variants.flatMap(v => v.images)];
   return [...new Set(urls.map(url => url.trim()).filter(Boolean))];
 }
