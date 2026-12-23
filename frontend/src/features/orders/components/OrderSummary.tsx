@@ -18,7 +18,7 @@ export default function OrderSummary({ items }: OrderSummaryProps) {
   const total = subtotal + SHIPPING_FEE;
 
   return (
-    <section className="h-fit border p-6 lg:sticky lg:top-24">
+    <section className="h-fit bg-surface p-6 tabular-nums">
       <h2 className="mb-6 text-lg font-semibold">{t.checkout.orderSummary}</h2>
 
       <div className="space-y-4">

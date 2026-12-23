@@ -1,5 +1,6 @@
 //src/context/AuthContext.tsx
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
+import { useLanguage } from "./LanguageContext";
 import { getCurrentUser, logOutUser } from "../features/auth/api";
 import type { UserProfile } from "../features/auth/types";
 
@@ -9,6 +10,7 @@ interface AuthContextType {
   user: UserProfile | null;
   isAuthenticated: boolean;
   loading: boolean;
+  sessionError: boolean;
   logout: () => Promise<void>;
   refreshUser: () => Promise<UserProfile | null>;
 }
@@ -19,50 +21,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  const refreshUser = async (): Promise<UserProfile | null> => {
+  const { t } = useLanguage();
+  const [sessionError, setSessionError] = useState(false);
+  const request = useRef(0);
+
+  const refreshUser = useCallback(async () => {
+    const id = ++request.current;
     try {
-      const userData = await getCurrentUser();
-      setUser(userData);
-      return userData;
-    } catch {
-      setUser(null);
+      const profile = await getCurrentUser();
+      if (request.current !== id) return null;
+      setSessionError(false);
+      setUser(profile);
+      return profile;
+    } catch (error) {
+      if (request.current !== id) return null;
+      const status = error instanceof Error && "status" in error ? error.status : null;
+      const expired = status === 401 || status === 403 || status === 404;
+      if (expired) setUser(null);
+      setSessionError(!expired);
       return null;
     } finally {
-      setLoading(false);
+      if (request.current === id) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    let isActive = true;
-
-    async function loadUser() {
-      try {
-        const userData = await getCurrentUser();
-        if (isActive) setUser(userData);
-      } catch {
-        if (isActive) setUser(null);
-      } finally {
-        if (isActive) setLoading(false);
-      }
+    function expire() {
+      request.current++;
+      setLoading(false);
+      setSessionError(false);
+      setUser(null);
     }
-
-    loadUser();
-
+    window.addEventListener("session-expired", expire);
+    const timer = window.setTimeout(refreshUser, 0);
     return () => {
-      isActive = false;
+      window.clearTimeout(timer);
+      window.removeEventListener("session-expired", expire);
     };
-  }, []);
+  }, [refreshUser]);
 
   const logout = async () => {
     try {
       await logOutUser();
-    } catch (error) {
-      console.error(
-        "Logout failed API side, clearing local state anyway:",
-        error,
-      );
-    } finally {
-      setUser(null); // Always clear the user state locally
+      request.current++;
+      setUser(null);
+      setSessionError(false);
+    } catch {
+      window.alert(t.auth.logoutError);
     }
   };
 
@@ -72,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         isAuthenticated: !!user, // true if user exists, false if null
         loading,
+        sessionError,
         logout,
         refreshUser,
       }}

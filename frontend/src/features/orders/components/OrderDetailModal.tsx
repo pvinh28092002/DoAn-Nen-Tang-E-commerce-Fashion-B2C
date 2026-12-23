@@ -1,3 +1,4 @@
+import Dialog from "../../../components/Dialog";
 import { useState } from "react";
 import { useLanguage } from "../../../context/LanguageContext";
 import type { Order, UpdateOrderStatusInput } from "../types";
@@ -48,15 +49,13 @@ export default function OrderDetailModal({
   const { orders: availableOrderStatuses, payments: availablePaymentStatuses } = adminActions(order);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      role="presentation"
+    <Dialog
+      label={t.admin.orders.detailTitle}
+      onDismiss={() => { if (!isSaving) onClose(); }}
+      className="fixed inset-0 flex items-center justify-center bg-black/50 p-3 sm:p-5"
     >
       <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="order-detail-title"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-panel sm:p-6"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -70,6 +69,7 @@ export default function OrderDetailModal({
           <button
             type="button"
             onClick={onClose}
+            disabled={isSaving}
             aria-label={t.admin.orders.closeDetails}
             className="rounded-md px-2 py-1 text-xl leading-none text-gray-500 hover:bg-gray-100"
           >
@@ -112,7 +112,7 @@ export default function OrderDetailModal({
           aria-labelledby="order-status-title"
           className="mt-6 space-y-4"
         >
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <button
               type="button"
               onClick={() => setIsEditingStatus((editing) => !editing)}
@@ -298,6 +298,6 @@ export default function OrderDetailModal({
           </button>
         </div>
       </section>
-    </div>
+    </Dialog>
   );
 }

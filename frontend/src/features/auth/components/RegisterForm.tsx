@@ -39,7 +39,7 @@ export default function RegisterForm() {
       setIsSubmitting(true);
       setError(null);
       await registerUser(formData);
-      await refreshUser();
+      if (!await refreshUser()) throw new Error(t.auth.loadAccountError);
       navigate("/");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t.auth.registerError);
@@ -60,7 +60,7 @@ export default function RegisterForm() {
           type="text"
           value={formData.name}
           onChange={handleFormChange}
-          className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
+          className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm"
           required
           autoComplete="name"
         />
@@ -76,7 +76,7 @@ export default function RegisterForm() {
           autoComplete="email"
           value={formData.email}
           onChange={handleFormChange}
-          className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
+          className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm"
           required
         />
       </div>
@@ -92,7 +92,7 @@ export default function RegisterForm() {
           autoComplete="new-password"
           value={formData.password}
           onChange={handleFormChange}
-          className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
+          className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm"
           required
         />
       </div>
@@ -106,7 +106,7 @@ export default function RegisterForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="w-full bg-ink px-4 py-3.5 text-sm font-medium text-white disabled:opacity-50"
       >
         {isSubmitting ? t.auth.registering : t.auth.registerButton}
       </button>

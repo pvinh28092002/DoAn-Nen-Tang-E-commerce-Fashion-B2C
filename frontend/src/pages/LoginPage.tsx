@@ -13,8 +13,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-sm px-5 py-16">
-      <h1 className="mb-6 text-2xl font-medium tracking-tight">
+    <div className="mx-auto max-w-md px-6 py-12 md:py-20">
+      <h1 className="mb-7 border-b border-line pb-5 font-display text-title font-semibold tracking-tight">
         {t.auth.loginTitle}
       </h1>
       <LoginForm />

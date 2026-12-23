@@ -1,6 +1,7 @@
 // Run with node smoke.mjs against a disposable migrated local database.
 import assert from "node:assert/strict";
 import { PayOS } from "@payos/node";
+import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
 
 const fake = randomUUID();
@@ -11,8 +12,26 @@ Object.assign(process.env, {
 });
 const sdk = new PayOS({ clientId: fake, apiKey: fake, checksumKey: fake });
 const links = Object.getPrototypeOf(sdk.paymentRequests);
-links.cancel = async () => {};
-links.create = async () => ({ checkoutUrl: "https://example.invalid" });
+const provider = new Map();
+const linkId = code => code.toString(16).padStart(32, "0");
+let offline = false;
+let creations = 0;
+let loseResponse = false;
+links.create = async ({ orderCode, amount, description, expiredAt }) => {
+  if (offline) throw Error("offline");
+  creations++;
+  assert.equal(amount, 13000);
+  assert(expiredAt > Date.now() / 1000);
+  const id = linkId(orderCode);
+  provider.set(orderCode, { id, orderCode, amount, status: "PENDING", amountPaid: 0, amountRemaining: amount, transactions: [] });
+  if (loseResponse) throw Error("lost create response");
+  return { paymentLinkId: id, orderCode, amount, currency: "VND", status: "PENDING", description, accountNumber: "1234" };
+};
+links.get = async code => {
+  if (offline || !provider.has(code)) throw Error("offline");
+  return provider.get(code);
+};
+links.cancel = async code => Object.assign(provider.get(code), { status: "CANCELLED" });
 const { prisma } = await import("./dist/config/prisma.js");
 const [db] = await prisma.$queryRawUnsafe("SHOW data_directory");
 assert.match(db.data_directory, /vinh-db-test[\\/]data$/);
@@ -43,7 +62,7 @@ await api("/users", "", undefined, "GET", 401);
 await api("/users", user, undefined, "GET", 403);
 await api("/users/" + profile.id, admin, { name: "New" }, "PUT");
 const variant = await prisma.productVariant.create({ data: {
-  sku: fake, price: 12000, stockQuantity: 5, size: "M",
+  sku: fake, images: ["https://example.invalid/original.jpg"], price: 12000, stockQuantity: 5, size: "M",
   product: { create: { name: fake, slug: fake, category: { create: { name: fake, slug: fake } } } },
 }});
 assert(JSON.stringify((await api("/products?sizes=M&search=" + fake)).data).includes(fake));
@@ -79,12 +98,30 @@ await api("/orders/admin/" + cod.id + "/status", user, { orderStatus: "PROCESSIN
 await change(cod.id, { orderStatus: "SHIPPED" }, 409);
 for (const orderStatus of ["PROCESSING", "SHIPPED", "DELIVERED"]) await change(cod.id, { orderStatus });
 await change(cod.id, { paymentStatus: "COMPLETED" });
-const bank = await checkout("BANK_TRANSFER");
+const pay = async (order, mode = "resume", expected = 200, cookie = user) =>
+  (await api("/orders/" + order.id + "/payment?mode=" + mode, cookie, { amount: 1 }, "POST", expected)).data;
+await pay(cod, "resume", 409);
+const read = async order => (await api("/orders/" + order.id, user)).data;
+const start = async () => {
+  const order = await checkout("BANK_TRANSFER");
+  await pay(order);
+  return read(order);
+};
+const initial = await checkout("BANK_TRANSFER");
+assert.equal(initial.items[0].variantImage, "https://example.invalid/original.jpg");
+assert.equal((await pay(initial, "check")).status, "READY");
+await pay(initial, "resume", 401, "");
+await pay(initial, "resume", 401, "token=" + jwt.sign({ role: "CUSTOMER" }, fake));
+await pay(initial, "resume", 404, other);
+const opened = await Promise.all([pay(initial), pay(initial)]);
+assert.equal(creations, 1);
+assert.deepEqual(opened[0], opened[1]);
+const bank = await read(initial);
 await change(bank.id, { orderStatus: "PROCESSING" }, 409);
 await change(bank.id, { paymentStatus: "COMPLETED" }, 409);
 async function webhook(order, amount = 13000, expected = 200, invalid = false) {
   const data = { orderCode: order.payment.payosOrderCode, amount, currency: "VND", code: "00",
-    description: "test", accountNumber: "demo", reference: fake, transactionDateTime: "demo", paymentLinkId: fake, desc: "ok" };
+    description: "test", accountNumber: "demo", reference: fake, transactionDateTime: "demo", paymentLinkId: linkId(order.payment.payosOrderCode), desc: "ok" };
   const signature = await sdk.crypto.createSignatureFromObj(data, fake);
   await api("/payments/payos/webhook", "", { data, signature: invalid ? "bad" : signature }, "POST", expected);
 }
@@ -98,7 +135,7 @@ await prisma.payment.update({ where: { orderId: bank.id }, data: { status: "PEND
 await cancel(bank, 200);
 await cancel(bank, 400);
 await Promise.all([webhook(bank), webhook(bank)]);
-const read = async order => (await api("/orders/" + order.id, user)).data;
+assert.equal((await pay(bank)).status, "CLOSED");
 const late = await read(bank);
 assert.equal((await api(stats, admin)).data.alertCount, before["30"].alertCount + 1);
 assert.equal(late.status, "CANCELLED");
@@ -107,12 +144,18 @@ await change(bank.id, { paymentStatus: "REFUNDED" }, 409);
 await change(bank.id, { paymentStatus: "REFUNDED", refundConfirmed: true });
 await webhook(bank);
 assert.equal((await read(bank)).payment.status, "REFUNDED");
-const paid = await checkout("BANK_TRANSFER");
+const paid = await start();
 await webhook(paid);
 await change(paid.id, { orderStatus: "DELIVERED" }, 409);
 await cancel(paid, 409);
-links.create = async () => { throw Error("offline"); };
-await checkout("BANK_TRANSFER", 502);
+assert.equal((await pay(paid)).status, "COMPLETED");
+const outage = await checkout("BANK_TRANSFER");
+offline = true;
+await pay(outage, "resume", 502);
+await cancel(outage, 502);
+offline = false;
+await pay(outage);
+await cancel(outage, 200);
 assert.equal((await prisma.productVariant.findUnique({ where: { id: variant.id } })).stockQuantity, 3);
 for (const range of ranges) {
   const summary = (await api(stats + "?range=" + range, admin)).data;
@@ -120,9 +163,70 @@ for (const range of ranges) {
   assert.equal(summary.orders, before[range].orders + 4);
   assert.equal(summary.alertCount, before[range].alertCount);
 }
-links.create = async () => ({ checkoutUrl: "https://example.invalid" });
 const stock = async () => (await prisma.productVariant.findUnique({ where: { id: variant.id } })).stockQuantity;
-const race = await checkout("BANK_TRANSFER");
+const { expireBankReservations } = await import("./dist/services/order.service.js");
+const expire = order => prisma.order.update({ where: { id: order.id }, data: { reservationUntil: new Date(0) } });
+const missed = await checkout("BANK_TRANSFER");
+loseResponse = true;
+const lost = await pay(missed);
+loseResponse = false;
+const saved = await read(missed);
+assert.equal(lost.linkId, linkId(saved.payment.payosOrderCode));
+assert.equal((await pay(missed)).linkId, lost.linkId);
+await cancel(missed, 200);
+const hold = await start();
+const link = provider.get(hold.payment.payosOrderCode);
+link.status = "EXPIRED";
+assert.equal((await pay(hold)).status, "EXPIRED");
+const count = creations;
+await Promise.all([pay(hold, "retry"), pay(hold, "retry")]);
+assert.equal(creations, count + 1);
+const retried = await read(hold);
+assert.equal(retried.reservationUntil, hold.reservationUntil);
+const active = provider.get(retried.payment.payosOrderCode);
+active.amountPaid = 500;
+assert.equal((await pay(hold, "retry")).status, "PROCESSING");
+assert.equal((await read(hold)).payment.attempts[0].status, "PROCESSING");
+await expire(hold);
+await expireBankReservations();
+assert.equal(await stock(), 2);
+active.amountPaid = 0;
+offline = true;
+await expireBankReservations();
+offline = false;
+assert.equal(await stock(), 2);
+assert.equal((await pay(hold, "retry")).status, "CLOSED");
+await Promise.all([expireBankReservations(), expireBankReservations()]);
+assert.equal(await stock(), 3);
+assert.equal(active.status, "CANCELLED");
+await webhook(hold);
+assert.equal((await read(hold)).paymentStatus, "COMPLETED");
+assert.equal(await stock(), 3);
+const untouched = await checkout("BANK_TRANSFER");
+await expire(untouched);
+await expireBankReservations();
+assert.equal(await stock(), 3);
+const synced = await start();
+const remote = provider.get(synced.payment.payosOrderCode);
+remote.amount = 1;
+await pay(synced, "check", 502);
+Object.assign(remote, { amount: 13000, amountPaid: 13000, amountRemaining: 0, status: "PAID", transactions: [{ reference: fake }] });
+assert.equal((await pay(synced, "check")).status, "COMPLETED");
+await webhook(synced);
+assert.equal(await stock(), 2);
+await prisma.productVariant.update({ where: { id: variant.id }, data: { stockQuantity: 3, images: [] } });
+assert.equal((await read(synced)).items[0].variantImage, initial.items[0].variantImage);
+const delayed = await start();
+provider.get(delayed.payment.payosOrderCode).status = "CANCELLED";
+await pay(delayed, "retry");
+const replacement = await read(delayed);
+await webhook(delayed);
+assert.equal(provider.get(replacement.payment.payosOrderCode).status, "CANCELLED");
+assert.equal((await pay(delayed, "retry")).status, "COMPLETED");
+await webhook(replacement);
+assert.equal(await stock(), 2);
+await prisma.productVariant.update({ where: { id: variant.id }, data: { stockQuantity: 3 } });
+const race = await start();
 await Promise.all([cancel(race, [200, 409]), webhook(race)]);
 const settled = await read(race);
 assert.equal(settled.payment.status, "COMPLETED");

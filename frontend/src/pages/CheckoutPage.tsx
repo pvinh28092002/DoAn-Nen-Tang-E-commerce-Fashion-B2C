@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router";
 import { useLanguage } from "../context/LanguageContext";
 import { getCurrentCart } from "../features/carts/api";
@@ -9,7 +9,6 @@ import { checkout } from "../features/orders/api";
 import type { CheckoutRequest } from "../features/orders/types";
 import CheckoutForm from "../features/orders/components/CheckoutForm";
 import OrderSummary from "../features/orders/components/OrderSummary";
-import PayOSCheckout from "../features/orders/components/PayOSCheckout";
 
 function CheckoutSkeleton() {
   return (
@@ -30,7 +29,7 @@ function CheckoutSkeleton() {
         </section>
       </div>
 
-      <div className="h-80 space-y-5 border p-6">
+      <div className="h-80 space-y-5 border border-line p-6">
         <div className="h-6 w-1/2 bg-neutral-200" />
         <div className="h-16 w-full bg-neutral-200" />
         <div className="h-4 w-full bg-neutral-200" />
@@ -49,10 +48,10 @@ export default function CheckoutPage() {
   const [addresses, setAddresses] = useState<Address[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
+  const submitting = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [payment, setPayment] = useState<{ orderId: string; url: string } | null>(null);
 
   useEffect(() => {
     let isActive = true;
@@ -90,18 +89,18 @@ export default function CheckoutPage() {
   }, [refreshKey]);
 
   async function handleCheckout(data: CheckoutRequest) {
-    if (payment || isSubmitting) return;
+    if (submitting.current || hasUnavailableItems) return;
+    submitting.current = true;
     try {
       setIsSubmitting(true);
       setError(null);
 
       const order = await checkout(data, cartItems);
-      if (data.paymentMethod === "BANK_TRANSFER" && order.paymentCheckoutUrl) {
-        setPayment({ orderId: order.id, url: order.paymentCheckoutUrl });
-      } else navigate(`/orders/${order.id}/success`);
+      const next = order.payment?.method === "BANK_TRANSFER" ? "payment" : "success";
+      navigate(`/orders/${order.id}/${next}`, { replace: true });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t.checkout.submitError);
-    } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
   }
@@ -117,7 +116,7 @@ export default function CheckoutPage() {
   const displayError = error === "__FALLBACK__" ? t.checkout.loadError : error;
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <section className="store-frame py-8 md:py-12">
       <div className="mb-10">
         <Link
           to="/cart"
@@ -126,7 +125,7 @@ export default function CheckoutPage() {
           {t.checkout.backToCart}
         </Link>
 
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-display text-title font-semibold tracking-tight">
           {t.checkout.title}
         </h1>
         <p className="mt-2 text-sm text-neutral-500">{t.checkout.subtitle}</p>
@@ -153,24 +152,17 @@ export default function CheckoutPage() {
           </p>
           <Link
             to="/products"
-            className="mt-7 inline-block bg-black px-8 py-3 text-sm text-white hover:bg-neutral-800"
+            className="mt-7 inline-block bg-ink px-8 py-3 text-sm text-white hover:bg-neutral-800"
           >
             {t.checkout.continueShopping}
           </Link>
         </div>
       ) : (
         <>
-          {payment && (
-            <PayOSCheckout
-              checkoutUrl={payment.url}
-              returnUrl={`${window.location.origin}/orders/${payment.orderId}/success`}
-              onSuccess={() => navigate(`/orders/${payment.orderId}/success`)}
-              onExit={() => navigate(`/orders/${payment.orderId}/success?interrupted=1`)}
-            />
-          )}
           {displayError && (
-            <div className="mb-6 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {displayError}
+            <div role="alert" className="mb-6 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {displayError}{" "}
+              <Link to="/cart" className="underline">{t.checkout.backToCart}</Link>
             </div>
           )}
           {hasUnavailableItems && (
@@ -188,7 +180,7 @@ export default function CheckoutPage() {
               <CheckoutForm
                 addresses={addresses}
                 onSubmit={handleCheckout}
-                isSubmitting={isSubmitting || !!payment}
+                isSubmitting={isSubmitting}
                 hasUnavailableItems={hasUnavailableItems}
               />
             </section>
@@ -199,6 +191,6 @@ export default function CheckoutPage() {
           </div>
         </>
       )}
-    </main>
+    </section>
   );
 }

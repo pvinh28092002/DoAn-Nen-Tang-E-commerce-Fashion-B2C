@@ -8,6 +8,7 @@ import { handlePayOSWebhook } from "./controllers/order.controller.js";
 import cookieParser from "cookie-parser";
 import swaggerUi from "swagger-ui-express";
 import swaggerDocument from "../swagger-output.json" with { type: "json" };
+import { expireBankReservations } from "./services/order.service.js";
 const app = express();
 const PORT = process.env.PORT || 5000;
 const corsOptions = {
@@ -50,4 +51,13 @@ app.use(errorMiddleware);
 // Start the server
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
+  async function sweep() {
+    try {
+      await expireBankReservations();
+    } catch {
+      console.warn("Unable to check bank reservations");
+    }
+    setTimeout(sweep, 60_000).unref();
+  }
+  void sweep();
 });

@@ -2,14 +2,39 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "DM Sans", sans-serif;
-  --font-display: "Manrope", sans-serif;
+  --color-ink: #20201e;
+  --color-paper: #fff;
+  --color-surface: #f4f3ef;
+  --color-secondary: #464741;
+  --color-muted: #62645e;
+  --color-line: #dedfd9;
+  --color-brand: #354c40;
+  --color-success: #236245;
+  --color-warning: #864607;
+  --color-error: #aa3026;
+  --color-focus: #146aa2;
+  --color-neutral-500: var(--color-muted);
+  --color-neutral-200: var(--color-line);
+  --color-neutral-100: var(--color-surface);
+  --color-neutral-600: var(--color-secondary);
+  --color-red-600: var(--color-error);
+  --color-amber-800: var(--color-warning);
+  --aspect-product: 3 / 4;
+  --spacing-gutter: clamp(1rem, 4vw, 4rem);
+  --container-store: 96rem;
+  --radius-control: .25rem;
+  --shadow-panel: 0 12px 40px #20201e1a;
+  --default-transition-duration: 180ms;
+  --text-title: clamp(1.6rem, 2.6vw, 2.25rem);
+  --font-weight-title: 600;
+  --font-sans: "DM Sans", Arial, sans-serif;
+  --font-display: "Manrope", Arial, sans-serif;
 }
 
 :root {
   font-family: var(--font-sans);
-  color: #20201e;
-  background: #ffffff;
+  color: var(--color-ink);
+  background: var(--color-paper);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -24,7 +49,7 @@
 
 html {
   min-width: 320px;
-  scroll-behavior: smooth;
+  scroll-padding-top: 8rem;
 }
 
 body {
@@ -33,11 +58,66 @@ body {
   min-height: 100vh;
 }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
+@utility store-frame {
+  width: 100%;
+  max-width: var(--container-store);
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+@utility catalog-frame {
+  width: 100%;
+  max-width: 120rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 2.5vw, 3rem);
+}
+
+.single-photo {
+  max-width: min(100%, 42rem, max(16rem, 63svh));
+  margin-inline: auto;
+}
+
+dialog {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop { background: transparent; }
+html:has(dialog[open]) { overflow: hidden; }
+main { overflow-wrap: anywhere; }
+
+.store header nav a[aria-current], .store header a:hover {
+  text-decoration: underline;
+  text-underline-offset: .4em;
+}
+
+.store main :is(input, select, textarea):enabled:hover { border-color: var(--color-muted); }
+.store button.bg-ink:enabled:hover { background: var(--color-brand); }
+.store :is(button, a):focus-visible, .admin-content :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.store form :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.admin-content table .rounded-full { border-radius: var(--radius-control); }
+.admin-content { font-variant-numeric: tabular-nums; }
+.admin-content :is(.rounded-xl, .rounded-2xl, .rounded-lg) { border-radius: var(--radius-control); }
+.admin-content table { font-size: .875rem; background: var(--color-paper); }
+.admin-content table :is(td, th) { padding-block: .7rem; }
+.admin-content thead th { font-weight: var(--font-weight-title); letter-spacing: normal; text-transform: none; }
+:where(button, input, select, textarea) { accent-color: var(--color-brand); }
+@media (max-width: 40rem) {
+  form :is(input:not([type=radio],[type=checkbox]), select, textarea) { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
 
 button,
@@ -45,25 +125,14 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-a {
-  text-decoration: none;
-}
-
-button {
-  cursor: pointer;
-}
-
 @layer base {
-  :focus-visible { outline: 2px solid #0369a1; outline-offset: 3px; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
   button:disabled { cursor: not-allowed; opacity: .55; }
-  [role="dialog"] { overscroll-behavior: contain; overflow-wrap: anywhere; }
   .admin-content thead { background: #f5f5f4; color: #44403c; }
   .admin-content tbody tr:hover { background: #fafaf9; }
   .admin-content :is(button, input, select, textarea) { border-radius: .375rem; }
   .admin-content :is(th, td) { padding: .75rem; }
-  @media (max-width: 640px) {
-    input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px; }
-  }
   @media (prefers-reduced-motion: reduce) {
     html, [class*="scroll-smooth"] { scroll-behavior: auto !important; }
   }

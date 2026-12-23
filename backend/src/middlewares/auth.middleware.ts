@@ -15,6 +15,7 @@ export function authenticate(
     }
 
     const payload = verifyToken(token);
+    if (typeof payload.sub !== "string" || !payload.sub) throw new Error("Missing user ID");
     req.user = {
       id: payload.sub,
       role: payload.role,

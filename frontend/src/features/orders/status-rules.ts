@@ -5,6 +5,16 @@ export function canCancel(order: Order) {
     ["PENDING", "FAILED"].includes(order.paymentStatus);
 }
 
+export function bankState(order: Order) {
+  if (order.payment?.method !== "BANK_TRANSFER" || !canCancel(order)) return;
+  const status = order.payment.attempts?.[0]?.status;
+  if (status === "PROCESSING" || status === "UNDERPAID") return "PROCESSING";
+  if (order.reservationUntil && Date.parse(order.reservationUntil) <= Date.now()) return "CLOSED";
+  if (status === "EXPIRED") return "EXPIRED";
+  if (status === "CANCELLED" || status === "FAILED" || order.paymentStatus === "FAILED") return "FAILED";
+  return "PENDING";
+}
+
 export function adminActions(order: Order) {
   const orders: OrderStatus[] = [];
   const payments: PaymentStatus[] = [];

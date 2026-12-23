@@ -106,7 +106,7 @@ export default function OrdersPage() {
         <p className="mt-1 text-sm text-gray-500">{t.admin.orders.subtitle}</p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 lg:grid-cols-3">
         <div>
           <label
             htmlFor="order-search"
@@ -123,7 +123,7 @@ export default function OrdersPage() {
               setPage(1);
             }}
             placeholder={t.admin.orders.searchPlaceholder}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
           />
         </div>
         <div>
@@ -185,7 +185,8 @@ export default function OrdersPage() {
           className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
           role="alert"
         >
-          {displayError}
+          {displayError}{" "}
+          <button className="underline" onClick={() => setRefreshVersion(v => v + 1)}>{t.common.tryAgain}</button>
         </div>
       ) : (
         <>

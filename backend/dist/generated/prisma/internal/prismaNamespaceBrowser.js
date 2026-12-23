@@ -48,7 +48,8 @@ export const ModelName = {
     CartItem: 'CartItem',
     Order: 'Order',
     OrderItem: 'OrderItem',
-    Payment: 'Payment'
+    Payment: 'Payment',
+    PaymentAttempt: 'PaymentAttempt'
 };
 /*
  * Enums
@@ -140,6 +141,7 @@ export const OrderScalarFieldEnum = {
     district: 'district',
     ward: 'ward',
     totalAmount: 'totalAmount',
+    reservationUntil: 'reservationUntil',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
 };
@@ -147,6 +149,8 @@ export const OrderItemScalarFieldEnum = {
     id: 'id',
     orderId: 'orderId',
     variantId: 'variantId',
+    variantImage: 'variantImage',
+    productImage: 'productImage',
     productName: 'productName',
     size: 'size',
     color: 'color',
@@ -164,6 +168,16 @@ export const PaymentScalarFieldEnum = {
     payosOrderCode: 'payosOrderCode',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
+};
+export const PaymentAttemptScalarFieldEnum = {
+    code: 'code',
+    paymentId: 'paymentId',
+    status: 'status',
+    linkId: 'linkId',
+    accountNumber: 'accountNumber',
+    description: 'description',
+    reference: 'reference',
+    createdAt: 'createdAt'
 };
 export const SortOrder = {
     asc: 'asc',

@@ -1,13 +1,22 @@
 //src/layouts/StoreLayout.tsx
-import { Link, Outlet } from "react-router";
+import { useEffect } from "react";
+import { Link, Outlet, useLocation, useNavigationType } from "react-router";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 
 export default function StoreLayout() {
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user, logout, sessionError, refreshUser } = useAuth();
   const { t } = useLanguage();
 
+  const { pathname, search } = useLocation();
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
+  const active = pathname.startsWith("/products")
+    ? new URLSearchParams(search).get("sort") === "newest" ? "/products?sort=newest" : "/products"
+    : pathname;
   const navigation = [
     { label: t.nav.home, to: "/" },
     { label: t.nav.shop, to: "/products" },
@@ -15,13 +24,13 @@ export default function StoreLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-white text-[#20201e]">
-      <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex min-h-16 gap-3 py-2 md:h-20 max-w-7xl items-center justify-between px-5 md:px-8">
+    <div className="store flex min-h-dvh flex-col bg-white text-ink">
+      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-paper">
+        <div className="store-frame flex min-h-16 gap-3 py-2 md:min-h-20 items-center justify-between">
           <Link
             to="/"
             className="font-display text-2xl font-extrabold tracking-[-0.06em]"
-            aria-label="Vinh home"
+            aria-label={`VINH. ${t.nav.home}`}
           >
             VINH<span className="text-neutral-400">.</span>
           </Link>
@@ -29,7 +38,7 @@ export default function StoreLayout() {
           <nav className="hidden items-center gap-6 lg:flex">
             {navigation.map((item) => (
               <Link
-                key={item.to}
+                key={item.to} aria-current={active === item.to ? "page" : undefined}
                 to={item.to}
                 className="text-sm font-medium text-neutral-600 transition hover:text-black"
               >
@@ -38,8 +47,12 @@ export default function StoreLayout() {
             ))}
           </nav>
 
-          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 text-xs font-medium sm:gap-5 sm:text-sm">
-            {isAuthenticated ? (
+          <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-xs font-medium sm:gap-5 sm:text-sm">
+            {sessionError ? (
+              <button onClick={() => void refreshUser()} title={t.auth.loadAccountError}>
+                {t.nav.account} · {t.common.tryAgain}
+              </button>
+            ) : isAuthenticated ? (
               <>
                 {user?.role === "ADMIN" && (
                   <Link
@@ -64,20 +77,20 @@ export default function StoreLayout() {
                 </button>
               </>
             ) : (
-              <Link
-                to="/login"
-                className="transition hover:text-neutral-500"
-              >
+              <Link to="/login" className="transition hover:text-neutral-500">
                 {t.nav.account}
               </Link>
             )}
 
             <Link
               to="/cart"
-              className="transition hover:text-neutral-500"
+              className="grid size-11 place-items-center transition hover:bg-surface"
               aria-label={t.nav.cart}
             >
-              {t.nav.cart}
+              <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+                <path d="M4.5 7.5h15l1.5 14H3l1.5-14Z" />
+                <path d="M8.5 10V6a3.5 3.5 0 0 1 7 0v4" />
+              </svg>
             </Link>
 
             <span aria-hidden="true" className="h-3.5 w-px bg-neutral-200" />
@@ -87,12 +100,12 @@ export default function StoreLayout() {
         </div>
 
         <nav
-          aria-label="Mobile navigation"
-          className="flex gap-6 overflow-x-auto border-t border-neutral-100 px-5 py-3 lg:hidden"
+          aria-label={t.nav.shop}
+          className="store-frame flex gap-6 overflow-x-auto border-t border-line py-3 lg:hidden"
         >
           {navigation.map((item) => (
             <Link
-              key={item.to}
+              key={item.to} aria-current={active === item.to ? "page" : undefined}
               to={item.to}
               className="shrink-0 text-sm text-neutral-600"
             >
@@ -102,32 +115,19 @@ export default function StoreLayout() {
         </nav>
       </header>
 
-      <main className="min-h-[68vh]">
+      <main className="flex-1">
         <Outlet />
       </main>
 
-      <footer className="bg-[#20201e] text-white">
-        <div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 md:grid-cols-2 md:px-8">
-          <div>
-            <Link
-              to="/"
-              className="font-display text-2xl font-extrabold tracking-[-0.06em]"
-            >
-              VINH.
-            </Link>
-            <p className="mt-3 max-w-sm text-sm leading-6 text-neutral-400">
-              {t.footer.tagline}
-            </p>
-          </div>
-
-          <div className="md:text-right">
-            <p className="text-sm font-semibold">{t.footer.needHelp}</p>
-            <p className="mt-2 text-sm text-neutral-400">
-              {t.footer.supportComingSoon}
-            </p>
-          </div>
+      <footer className="bg-ink text-white">
+        <div className="store-frame flex flex-wrap items-center justify-between gap-6 py-10">
+          <Link to="/" className="font-display text-3xl font-extrabold tracking-tighter">VINH.</Link>
+          <nav className="flex flex-wrap gap-5 text-sm underline-offset-4 hover:[&_a]:underline">
+            <Link to="/products">{t.nav.shop}</Link>
+            <Link to="/orders">{t.nav.orders}</Link>
+            <Link to="/cart">{t.nav.cart}</Link>
+          </nav>
         </div>
-
         <div className="border-t border-white/10 px-5 py-5 text-center text-xs text-neutral-400">
           {t.footer.rights(new Date().getFullYear())}
         </div>

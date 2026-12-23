@@ -2,6 +2,7 @@
 import { Router } from "express";
 import {
   handleDashboard,
+  handleBankPayment,
   handleCreateOrder,
   handleGetOrders,
   handleGetOrderById,
@@ -19,6 +20,7 @@ router.use(authenticate);
 router.post("/checkout", handleCreateOrder);
 router.get("/", handleGetOrders);
 router.get("/:orderId", handleGetOrderById);
+router.post("/:orderId/payment", handleBankPayment);
 router.post("/:orderId/cancel", handleCancelOrder);
 
 //Admin routes

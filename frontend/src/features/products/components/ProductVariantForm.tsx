@@ -26,12 +26,13 @@ export default function ProductVariantForm({
   const [sku, setSku] = useState("");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [images, setImages] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
 
   async function handleAdd() {
-    if (isAdding || disabled) return;
+    if (uploading || isAdding || disabled) return;
     const numericPrice = Number(price);
     const numericStock = Number(stock);
     if (
@@ -79,54 +80,49 @@ export default function ProductVariantForm({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border p-4">
+    <div className="grid gap-4 rounded-control border border-line p-4 sm:grid-cols-2 [&>h3]:col-span-full [&>p]:col-span-full [&>div]:col-span-full">
       <h3 className="font-semibold">{t.admin.products.newVariant}</h3>
 
-      <div>
-        <label>{t.admin.products.sizeLabel}</label>
-        <input
+      <label className="text-sm font-medium">{t.admin.products.sizeLabel}
+        <input className="mt-1 w-full rounded-control border border-gray-300 bg-white px-3 py-2 font-normal"
           value={size}
           onChange={(e) => setSize(e.target.value)}
           disabled={disabled || isAdding}
           placeholder={t.admin.products.sizePlaceholder}
         />
-      </div>
+      </label>
 
-      <div>
-        <label>{t.admin.products.colorLabel}</label>
-        <input
+      <label className="text-sm font-medium">{t.admin.products.colorLabel}
+        <input className="mt-1 w-full rounded-control border border-gray-300 bg-white px-3 py-2 font-normal"
           value={color}
           onChange={(e) => setColor(e.target.value)}
           disabled={disabled || isAdding}
         />
-      </div>
+      </label>
 
-      <div>
-        <label>{t.admin.products.skuLabel}</label>
-        <input
+      <label className="text-sm font-medium">{t.admin.products.skuLabel}
+        <input className="mt-1 w-full rounded-control border border-gray-300 bg-white px-3 py-2 font-normal"
           value={sku}
           onChange={(e) => setSku(e.target.value)}
           required
           disabled={disabled || isAdding}
         />
-      </div>
+      </label>
 
-      <div>
-        <label>{t.admin.products.priceVnd}</label>
-        <input
+      <label className="text-sm font-medium">{t.admin.products.priceVnd}
+        <input className="mt-1 w-full rounded-control border border-gray-300 bg-white px-3 py-2 font-normal"
           type="number"
-          min="0.01"
+          min="1"
           step="1"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
           required
           disabled={disabled || isAdding}
         />
-      </div>
+      </label>
 
-      <div>
-        <label>{t.admin.products.stockInputLabel}</label>
-        <input
+      <label className="text-sm font-medium">{t.admin.products.stockInputLabel}
+        <input className="mt-1 w-full rounded-control border border-gray-300 bg-white px-3 py-2 font-normal"
           type="number"
           min="0"
           step="1"
@@ -135,9 +131,9 @@ export default function ProductVariantForm({
           required
           disabled={disabled || isAdding}
         />
-      </div>
+      </label>
 
-      <ImageUploader images={images} onChange={setImages} />
+      <ImageUploader uploading={uploading} setUploading={setUploading} disabled={disabled || isAdding} images={images} onChange={setImages} />
 
       {error && (
         <p role="alert" className="text-sm text-red-600">
@@ -147,8 +143,9 @@ export default function ProductVariantForm({
 
       <button
         type="button"
+        className="w-fit rounded-control bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-ink"
         onClick={handleAdd}
-        disabled={disabled || isAdding || !sku.trim() || !price || !stock}
+        disabled={disabled || isAdding || uploading || !sku.trim() || !price || !stock}
       >
         {isAdding ? t.admin.products.adding : t.admin.products.addVariant}
       </button>

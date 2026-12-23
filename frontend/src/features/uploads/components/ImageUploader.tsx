@@ -4,15 +4,20 @@ import { uploadImage } from "../api";
 
 interface ImageUploaderProps {
   images: string[];
+  uploading: boolean;
+  setUploading: (value: boolean) => void;
+  disabled: boolean;
   onChange: (images: string[]) => void;
 }
 
 export default function ImageUploader({
   images,
+  uploading,
+  setUploading,
+  disabled,
   onChange,
 }: ImageUploaderProps) {
   const { t, lang } = useLanguage();
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleUpload = async (files: FileList | null) => {
@@ -29,11 +34,11 @@ export default function ImageUploader({
         uploadedUrls.push(result.url);
       }
 
-      onChange([...images, ...uploadedUrls]);
+      onChange([...new Set([...images, ...uploadedUrls])]);
     } catch (uploadError) {
       // Preserve any images successfully uploaded before the failure.
       if (uploadedUrls.length > 0) {
-        onChange([...images, ...uploadedUrls]);
+        onChange([...new Set([...images, ...uploadedUrls])]);
       }
 
       setError(
@@ -52,9 +57,9 @@ export default function ImageUploader({
 
   return (
     <div className="space-y-3">
-      <label className="block text-sm font-medium">
+      <p className="block text-sm font-medium">
         {t.admin.products.productImages}
-      </label>
+      </p>
 
       <div className="flex flex-wrap gap-3">
         {images.map((imageUrl) => (
@@ -72,7 +77,7 @@ export default function ImageUploader({
               type="button"
               aria-label={lang === "vi" ? "Xóa ảnh" : "Remove image"}
               onClick={() => handleRemove(imageUrl)}
-              disabled={uploading}
+              disabled={disabled || uploading}
               className="absolute right-1 top-1 rounded-full bg-black/70 px-2 py-1 text-xs text-white"
             >
               X
@@ -86,7 +91,7 @@ export default function ImageUploader({
         aria-label={t.admin.products.productImages}
         accept="image/*"
         multiple
-        disabled={uploading}
+        disabled={disabled || uploading}
         onChange={(event) => {
           void handleUpload(event.target.files);
           event.target.value = "";
@@ -95,7 +100,7 @@ export default function ImageUploader({
       />
 
       {uploading && (
-        <p className="text-sm text-gray-500">
+        <p role="status" className="text-sm text-gray-500">
           {t.admin.products.uploadingImages}
         </p>
       )}

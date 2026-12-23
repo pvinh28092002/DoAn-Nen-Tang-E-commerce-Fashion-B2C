@@ -5,7 +5,7 @@ export default function NotFoundPage() {
   const { t } = useLanguage();
 
   return (
-    <section className="flex min-h-[60vh] flex-col items-center justify-center px-5 text-center">
+    <section className="flex py-20 flex-col items-center justify-center px-5 text-center">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
         {t.notFound.eyebrow}
       </p>
@@ -20,7 +20,7 @@ export default function NotFoundPage() {
 
       <Link
         to="/"
-        className="mt-7 bg-[#20201e] px-6 py-3 text-sm font-medium text-white hover:bg-neutral-700"
+        className="mt-7 bg-ink px-6 py-3 text-sm font-medium text-white hover:bg-neutral-700"
       >
         {t.notFound.backToHome}
       </Link>

@@ -1,5 +1,14 @@
 import { adminOrdersQuerySchema, checkoutSchema, updateOrderStatusSchema, } from "../schemas/order.schema.js";
-import { dashboard, createOrder, getOrders, getOrderById, cancelOrderById, getAllOrdersAdmin, updateOrderStatus, processPayOSWebhook, } from "../services/order.service.js";
+import { dashboard, createOrder, getOrders, getOrderById, cancelOrderById, getAllOrdersAdmin, updateOrderStatus, } from "../services/order.service.js";
+import { bankPayment, processPayOSWebhook } from "../services/payment.service.js";
+export async function handleBankPayment(req, res) {
+    const mode = req.query.mode ?? "resume";
+    if (mode !== "check" && mode !== "resume" && mode !== "retry") {
+        res.status(400).json({ success: false, message: "Invalid payment action" });
+        return;
+    }
+    res.json({ success: true, data: await bankPayment(req.user.id, req.params.orderId, mode) });
+}
 export async function handleDashboard(req, res) {
     const range = req.query.range ?? "30";
     if (range !== "7" && range !== "30" && range !== "all") {

@@ -1,3 +1,4 @@
+import { productImageUrl } from "../../products/utils";
 // src/features/cart/components/CartItemCard.tsx
 import { useState } from "react";
 import { useLanguage } from "../../../context/LanguageContext";
@@ -7,12 +8,14 @@ import type { CartItem } from "../types";
 
 interface CartItemCardProps {
   item: CartItem;
+  onPendingChange: (delta: number) => void;
   onRemoveSuccess: (itemId: string) => void;
   onQuantityChangeSuccess: (itemId: string, newQuantity: number) => void;
 }
 
 export default function CartItemCard({
   item,
+  onPendingChange,
   onRemoveSuccess,
   onQuantityChangeSuccess,
 }: CartItemCardProps) {
@@ -21,8 +24,9 @@ export default function CartItemCard({
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const imageUrl = variant.images[0]
-    ? `${variant.images[0]}?tr=w-300,q-80,f-auto`
+  const [failed, setFailed] = useState(false);
+  const imageUrl = !failed && variant.images[0]
+    ? productImageUrl(variant.images[0], 300)
     : null;
 
   const unitPrice = Number(variant.price);
@@ -37,6 +41,7 @@ export default function CartItemCard({
   async function handleRemoveItem() {
     try {
       setIsSubmitting(true);
+      onPendingChange(1);
       setError(null);
       await deleteCartItem(variant.id);
       onRemoveSuccess(item.id);
@@ -44,6 +49,7 @@ export default function CartItemCard({
       setError(err instanceof Error ? err.message : t.cart.removeError);
     } finally {
       setIsSubmitting(false);
+      onPendingChange(-1);
     }
   }
 
@@ -51,6 +57,7 @@ export default function CartItemCard({
     if (newQuantity < 1) return;
     try {
       setIsSubmitting(true);
+      onPendingChange(1);
       setError(null);
       await updateCartItem({
         variantId: variant.id,
@@ -61,18 +68,20 @@ export default function CartItemCard({
       setError(err instanceof Error ? err.message : t.cart.updateQtyError);
     } finally {
       setIsSubmitting(false);
+      onPendingChange(-1);
     }
   }
 
   const variantLabel = [variant.color, variant.size].filter(Boolean).join(" / ");
 
   return (
-    <article className="flex gap-4 border-b border-neutral-200 py-6">
+    <article className="flex gap-4 border-b border-line py-6">
       {/* Image */}
-      <div className="h-32 w-24 shrink-0 overflow-hidden bg-neutral-100">
+      <div className="aspect-product w-24 shrink-0 self-start md:w-32 overflow-hidden bg-neutral-100">
         {imageUrl ? (
           <img
             src={imageUrl}
+            onError={() => setFailed(true)}
             alt={
               variantLabel || variant.product?.name || t.cart.fallbackProduct
             }
@@ -89,8 +98,8 @@ export default function CartItemCard({
       </div>
 
       {/* Details */}
-      <div className="flex flex-1 flex-col justify-between">
-        <div className="flex justify-between gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 justify-between">
+        <div className="flex flex-wrap justify-between gap-2">
           <div>
             <h3 className="font-medium tracking-tight">
               {variant.product?.name ?? t.cart.fallbackProduct}
@@ -108,14 +117,14 @@ export default function CartItemCard({
         </div>
 
         <div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Quantity stepper */}
             <div className="inline-flex items-center border border-neutral-300">
               <button
                 type="button"
                 aria-label={t.pdp.decreaseQuantity}
                 disabled={quantity <= 1 || isSubmitting || isUnavailable}
-                className="h-9 w-9 text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
+                className="h-11 w-11 text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
                 onClick={() => {
                   void handleUpdateItemQuantity(quantity - 1);
                 }}
@@ -128,13 +137,13 @@ export default function CartItemCard({
                 aria-label={t.orders.quantityLabel(quantity)}
                 value={quantity}
                 readOnly
-                className="h-9 w-12 border-x border-neutral-300 text-center text-sm outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="h-11 w-12 border-x border-neutral-300 text-center text-sm outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
 
               <button
                 type="button"
                 aria-label={t.pdp.increaseQuantity}
-                className="h-9 w-9 text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
+                className="h-11 w-11 text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
                 onClick={() => {
                   void handleUpdateItemQuantity(quantity + 1);
                 }}
@@ -146,11 +155,14 @@ export default function CartItemCard({
 
             <button
               type="button"
-              className="text-sm text-neutral-500 underline hover:text-neutral-900"
+              aria-label={`${t.common.remove} · ${variant.product?.name ?? variant.sku}`}
+              className="grid size-11 place-items-center text-muted hover:bg-surface hover:text-ink"
               onClick={() => void handleRemoveItem()}
               disabled={isSubmitting}
             >
-              {t.common.remove}
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+              </svg>
             </button>
           </div>
 
@@ -169,7 +181,7 @@ export default function CartItemCard({
             </p>
           )}
 
-          {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
         </div>
       </div>
     </article>

@@ -36,7 +36,10 @@ export async function apiRequest<T>(
         ? data.message
         : `Request failed with status ${response.status}`;
 
-    throw new Error(message);
+    if (response.status === 401 && !path.startsWith("/auth/") && path !== "/users/me") {
+      window.dispatchEvent(new Event("session-expired"));
+    }
+    throw Object.assign(new Error(message), { status: response.status });
   }
 
   return data as T;

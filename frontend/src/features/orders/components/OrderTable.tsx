@@ -56,7 +56,7 @@ export default function OrderTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+    <div className="relative overflow-x-auto rounded-lg border border-gray-200 bg-white">
       <table className="w-full min-w-[900px] text-left text-sm">
         <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
           <tr>
@@ -127,7 +127,7 @@ export default function OrderTable({
                 <button
                   type="button"
                   onClick={() => onView(order)}
-                  className="font-medium text-blue-700 hover:underline"
+                  className="min-h-10 font-medium text-brand underline underline-offset-4 hover:text-ink"
                 >
                   {t.admin.orders.viewDetails}
                 </button>

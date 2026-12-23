@@ -1,4 +1,6 @@
-import { canCancel } from "../features/orders/status-rules";
+import OrderItems from "../features/orders/components/OrderItems";
+import PaymentAction from "../features/orders/components/PaymentAction";
+import { bankState, canCancel } from "../features/orders/status-rules";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useLanguage } from "../context/LanguageContext";
@@ -77,7 +79,7 @@ export default function OrdersPage() {
     error === "__FALLBACK__" ? t.orders.loadErrorFallback : error;
 
   return (
-    <section className="mx-auto min-h-[60vh] max-w-5xl px-5 py-12 md:px-8 md:py-16">
+    <section className="mx-auto max-w-5xl px-5 py-12 md:px-8 md:py-16">
       <div className="mb-10 border-b border-neutral-200 pb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
           {t.orders.accountEyebrow}
@@ -131,7 +133,7 @@ export default function OrdersPage() {
           <p className="mt-3 text-sm text-neutral-500">{t.orders.emptyDesc}</p>
           <Link
             to="/products"
-            className="mt-7 inline-block bg-[#20201e] px-7 py-3 text-sm font-medium text-white transition hover:bg-neutral-800"
+            className="mt-7 inline-block bg-ink px-7 py-3 text-sm font-medium text-white transition hover:bg-neutral-800"
           >
             {t.orders.exploreProducts}
           </Link>
@@ -146,6 +148,7 @@ export default function OrdersPage() {
                 timeStyle: "short",
               },
             );
+            const bank = bankState(order);
             const paymentMethodLabel = order.payment?.method
               ? t.status.paymentMethod[order.payment.method]
               : t.orders.paymentUnavailable;
@@ -153,11 +156,11 @@ export default function OrdersPage() {
             return (
               <article
                 key={order.id}
-                className="border border-neutral-200 p-5 sm:p-6"
+                className="border-t border-line py-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-100 pb-4">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">
+                    <p className="text-sm font-medium">
                       {t.orders.orderNumber(order.id)}
                     </p>
                     <p className="mt-1 text-sm text-neutral-500">{orderDate}</p>
@@ -167,7 +170,7 @@ export default function OrdersPage() {
                     <span
                       className={`border px-2.5 py-1 text-xs font-medium ${statusBadgeStyles[order.status]}`}
                     >
-                      {t.status.order[order.status]}
+                      {t.orders.orderStatusLabel} · {t.status.order[order.status]}
                     </span>
                     <span className="text-base font-semibold">
                       {formatPrice(order.totalAmount)}
@@ -175,46 +178,24 @@ export default function OrdersPage() {
                   </div>
                 </div>
 
-                <div className="divide-y divide-neutral-100 py-2">
-                  {order.items.map((item) => {
-                    const variantLabel = [item.color, item.size]
-                      .filter(Boolean)
-                      .join(" / ");
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between gap-4 py-3 text-sm"
-                      >
-                        <div>
-                          <p className="font-medium">{item.productName}</p>
-                          <p className="mt-0.5 text-xs text-neutral-500">
-                            {variantLabel ? `${variantLabel} · ` : ""}
-                            {t.orders.quantityLabel(item.quantity)}
-                          </p>
-                        </div>
-                        <p className="shrink-0 font-medium">
-                          {formatPrice(Number(item.price) * item.quantity)}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
+                <OrderItems items={order.items} />
 
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-100 pt-4 text-sm">
                   <p className="text-neutral-500">
                     {paymentMethodLabel} · {t.orders.paymentLabel}:{" "}
-                    <span className="font-medium text-[#20201e]">
-                      {t.status.payment[order.paymentStatus]}
+                    <span className="font-medium text-ink">
+                      {bank ? t.bank[bank] : t.status.payment[order.paymentStatus]}
                     </span>
                   </p>
 
-                  <div className="flex items-center gap-3">
-                    {canCancel(order) && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    {bank && !cancellingId && <PaymentAction id={order.id} status={bank} />}
+                    {canCancel(order) && bank !== "PROCESSING" && (
                       <button
                         type="button"
-                        disabled={cancellingId === order.id}
+                        disabled={!!cancellingId}
                         onClick={() => void handleCancelOrder(order.id)}
-                        className="border border-red-300 px-4 py-2 text-xs font-medium uppercase tracking-[0.1em] text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="border border-red-300 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {cancellingId === order.id
                           ? t.orders.cancelling
@@ -223,8 +204,8 @@ export default function OrdersPage() {
                     )}
 
                     <Link
-                      to={`/orders/${order.id}/success`}
-                      className="border border-[#20201e] px-4 py-2 text-xs font-medium uppercase tracking-[0.1em] text-[#20201e] transition hover:bg-[#20201e] hover:text-white"
+                      to={`/orders/${order.id}`}
+                      className="border border-ink px-4 py-2 text-sm font-medium text-ink transition hover:bg-ink hover:text-white"
                     >
                       {t.orders.viewDetails}
                     </Link>

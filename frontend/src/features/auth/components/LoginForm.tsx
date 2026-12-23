@@ -67,7 +67,7 @@ export default function LoginForm() {
           autoComplete="email"
           value={formData.email}
           onChange={handleFormChange}
-          className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
+          className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm"
           required
         />
       </div>
@@ -83,7 +83,7 @@ export default function LoginForm() {
           autoComplete="current-password"
           value={formData.password}
           onChange={handleFormChange}
-          className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
+          className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm"
           required
         />
       </div>
@@ -97,7 +97,7 @@ export default function LoginForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="w-full bg-ink px-4 py-3.5 text-sm font-medium text-white disabled:opacity-50"
       >
         {isSubmitting ? t.auth.loggingIn : t.auth.loginButton}
       </button>

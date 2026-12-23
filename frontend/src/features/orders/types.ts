@@ -64,6 +64,9 @@ export interface CheckoutFormData {
 export interface OrderItem {
   id: string;
   variantId: string;
+  variantImage?: string | null;
+  productImage?: string | null;
+  variant?: { images: string[]; product: { variants: { images: string[] }[] } };
   productName: string;
   size: string;
   color: string;
@@ -85,11 +88,21 @@ export interface Order {
   ward: string;
   items: OrderItem[];
   payment: {
+    attempts?: { status: string }[];
     method: PaymentMethod;
     status: PaymentStatus;
   } | null;
   createdAt: string;
-  paymentCheckoutUrl?: string;
+  reservationUntil?: string | null;
+}
+
+export interface BankPayment {
+  amount: number;
+  status: "READY" | "PENDING" | "PROCESSING" | "EXPIRED" | "FAILED" | "CLOSED" | "COMPLETED";
+  reservationUntil?: string | null;
+  linkId?: string;
+  accountNumber?: string | null;
+  description?: string | null;
 }
 
 export interface ApiResponse<T> {

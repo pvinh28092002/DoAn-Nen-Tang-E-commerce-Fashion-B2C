@@ -22,10 +22,12 @@ export default function ProductVariantEditor({
   const [color, setColor] = useState(variant.color ?? "");
   const [price, setPrice] = useState(variant.price);
   const [stock, setStock] = useState(String(variant.stockQuantity));
+  const [uploading, setUploading] = useState(false);
   const [images, setImages] = useState(variant.images);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (uploading || isSaving) return;
     setIsSaving(true);
     setError(null);
     try {
@@ -93,8 +95,17 @@ export default function ProductVariantEditor({
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => setIsEditing((editing) => !editing)}
-            disabled={isSaving}
+            onClick={() => {
+              setSku(variant.sku);
+              setSize(variant.size ?? "");
+              setColor(variant.color ?? "");
+              setPrice(variant.price);
+              setStock(String(variant.stockQuantity));
+              setImages(variant.images);
+              setError(null);
+              setIsEditing(!isEditing);
+            }}
+            disabled={isSaving || uploading}
             className="rounded-md border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
           >
             {isEditing
@@ -104,7 +115,7 @@ export default function ProductVariantEditor({
           <button
             type="button"
             onClick={() => void toggleAvailability()}
-            disabled={isSaving}
+            disabled={isSaving || uploading}
             className="rounded-md border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
           >
             {isSaving
@@ -139,7 +150,7 @@ export default function ProductVariantEditor({
               </span>
               <input
                 type="number"
-                min="0.01"
+                min="1"
                 step="1"
                 value={price}
                 onChange={(event) => setPrice(event.target.value)}
@@ -185,7 +196,7 @@ export default function ProductVariantEditor({
               </span>
             </label>
           </div>
-          <ImageUploader images={images} onChange={setImages} />
+          <ImageUploader uploading={uploading} setUploading={setUploading} disabled={isSaving || uploading} images={images} onChange={setImages} />
           {error && (
             <p role="alert" className="text-sm text-red-700">
               {error}
@@ -194,7 +205,7 @@ export default function ProductVariantEditor({
           <div className="flex justify-end">
             <button
               type="submit"
-              disabled={isSaving}
+              disabled={isSaving || uploading}
               className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
             >
               {isSaving ? t.common.saving : t.admin.products.saveVariant}

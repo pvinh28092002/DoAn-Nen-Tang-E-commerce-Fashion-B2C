@@ -12,8 +12,17 @@ import {
   cancelOrderById,
   getAllOrdersAdmin,
   updateOrderStatus,
-  processPayOSWebhook,
 } from "../services/order.service.js";
+import { bankPayment, processPayOSWebhook } from "../services/payment.service.js";
+
+export async function handleBankPayment(req: Request<{ orderId: string }>, res: Response) {
+  const mode = req.query.mode ?? "resume";
+  if (mode !== "check" && mode !== "resume" && mode !== "retry") {
+    res.status(400).json({ success: false, message: "Invalid payment action" });
+    return;
+  }
+  res.json({ success: true, data: await bankPayment(req.user!.id, req.params.orderId, mode) });
+}
 
 export async function handleDashboard(req: Request, res: Response) {
   const range = req.query.range ?? "30";

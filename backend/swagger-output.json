@@ -598,6 +598,20 @@
         }
       }
     },
+    "/api/v1/orders/{orderId}/payment": {
+      "post": {
+        "description": "Owner only. Check, resume or retry a bank transfer for the original order.",
+        "parameters": [
+          { "name": "orderId", "in": "path", "required": true, "type": "string" },
+          { "name": "mode", "in": "query", "type": "string", "enum": ["check", "resume", "retry"], "default": "resume" }
+        ],
+        "responses": {
+          "200": { "description": "Server status, amount and active PayOS link information when available" },
+          "409": { "description": "Ineligible payment" },
+          "502": { "description": "Provider verification unavailable" }
+        }
+      }
+    },
     "/api/v1/orders/{orderId}/cancel": {
       "post": {
         "description": "",

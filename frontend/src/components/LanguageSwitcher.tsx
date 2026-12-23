@@ -23,7 +23,7 @@ export default function LanguageSwitcher({
       <span
         className={
           lang === "vi"
-            ? "font-semibold text-[#20201e]"
+            ? "font-semibold text-ink"
             : "text-neutral-400"
         }
       >
@@ -33,7 +33,7 @@ export default function LanguageSwitcher({
       <span
         className={
           lang === "en"
-            ? "font-semibold text-[#20201e]"
+            ? "font-semibold text-ink"
             : "text-neutral-400"
         }
       >

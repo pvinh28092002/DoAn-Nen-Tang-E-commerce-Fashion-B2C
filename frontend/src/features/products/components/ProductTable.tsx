@@ -52,17 +52,17 @@ export default function ProductTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200">
-      <table className="w-full text-left text-sm">
+    <div className="relative overflow-x-auto rounded-lg border border-gray-200">
+      <table className="w-full min-w-3xl text-left text-sm">
         <thead className="bg-gray-50 text-gray-600">
           <tr>
-            <th className="px-4 py-3">{t.admin.products.colProduct}</th>
-            <th className="px-4 py-3">{t.admin.products.colCategory}</th>
-            <th className="px-4 py-3">{t.admin.products.colVariants}</th>
-            <th className="px-4 py-3">{t.admin.products.colPrice}</th>
-            <th className="px-4 py-3">{t.admin.products.colStock}</th>
-            <th className="px-4 py-3">{t.admin.products.colStatus}</th>
-            <th className="px-4 py-3">{t.admin.products.colActions}</th>
+            <th scope="col" className="px-4 py-3">{t.admin.products.colProduct}</th>
+            <th scope="col" className="px-4 py-3">{t.admin.products.colCategory}</th>
+            <th scope="col" className="px-4 py-3">{t.admin.products.colVariants}</th>
+            <th scope="col" className="px-4 py-3">{t.admin.products.colPrice}</th>
+            <th scope="col" className="px-4 py-3">{t.admin.products.colStock}</th>
+            <th scope="col" className="px-4 py-3">{t.admin.products.colStatus}</th>
+            <th scope="col" className="px-4 py-3">{t.admin.products.colActions}</th>
           </tr>
         </thead>
 

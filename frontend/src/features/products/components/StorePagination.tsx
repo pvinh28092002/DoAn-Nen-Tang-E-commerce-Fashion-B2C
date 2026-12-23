@@ -57,7 +57,7 @@ export default function StorePagination({
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={t.pagination.label}
       className="mt-14 flex flex-col items-center justify-between gap-5 border-t border-neutral-200 pt-8 sm:flex-row"
     >
       <p className="text-sm text-neutral-500">
@@ -69,7 +69,7 @@ export default function StorePagination({
           type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="min-h-10 border border-neutral-200 px-3.5 text-sm font-medium text-neutral-700 transition hover:border-[#20201e] hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200"
+          className="min-h-10 border border-neutral-200 px-3.5 text-sm font-medium text-neutral-700 transition hover:border-ink hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200"
         >
           {t.pagination.previous}
         </button>
@@ -91,8 +91,8 @@ export default function StorePagination({
               aria-current={item === page ? "page" : undefined}
               className={
                 item === page
-                  ? "min-h-10 min-w-10 border border-[#20201e] bg-[#20201e] px-3 text-sm font-medium text-white"
-                  : "min-h-10 min-w-10 border border-neutral-200 px-3 text-sm font-medium text-neutral-700 transition hover:border-[#20201e] hover:text-black"
+                  ? "min-h-10 min-w-10 border border-ink bg-ink px-3 text-sm font-medium text-white"
+                  : "min-h-10 min-w-10 border border-neutral-200 px-3 text-sm font-medium text-neutral-700 transition hover:border-ink hover:text-black"
               }
             >
               {item}
@@ -104,7 +104,7 @@ export default function StorePagination({
           type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
-          className="min-h-10 border border-neutral-200 px-3.5 text-sm font-medium text-neutral-700 transition hover:border-[#20201e] hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200"
+          className="min-h-10 border border-neutral-200 px-3.5 text-sm font-medium text-neutral-700 transition hover:border-ink hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200"
         >
           {t.pagination.next}
         </button>

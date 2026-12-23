@@ -17,7 +17,7 @@ export default function AdminLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 md:pl-64">
+    <div className="min-h-screen bg-surface md:pl-64">
       <header className="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-5 md:hidden">
         <Link
           to="/admin"
@@ -53,8 +53,9 @@ export default function AdminLayout() {
 
       <aside
         id="admin-sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-gray-200 bg-white transition-transform md:translate-x-0 ${
-          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        onKeyDown={event => { if (event.key === "Escape") setMobileMenuOpen(false); }}
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-gray-200 bg-white overflow-y-auto md:visible ${
+          mobileMenuOpen ? "visible" : "invisible"
         }`}
       >
         <div className="flex h-16 items-center justify-between px-5 md:h-20 md:px-6">
@@ -81,7 +82,7 @@ export default function AdminLayout() {
         </div>
 
         <nav
-          aria-label="Admin navigation"
+          aria-label={t.admin.layout.adminBadge}
           className="flex flex-col gap-1 overflow-y-auto px-3 py-5"
         >
           {navigation.map((item) => (
@@ -93,7 +94,7 @@ export default function AdminLayout() {
               className={({ isActive }) =>
                 `shrink-0 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-gray-100 text-gray-950"
+                    ? "bg-brand text-white"
                     : "text-gray-600 hover:bg-gray-50 hover:text-gray-950"
                 }`
               }
@@ -106,7 +107,7 @@ export default function AdminLayout() {
         <div className="flex items-center justify-between border-t border-gray-200 px-5 py-4 md:mt-auto md:block md:px-4">
           <div className="hidden min-w-0 items-center justify-between md:mb-4 md:flex">
             <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">
                 {t.admin.layout.signedInAs}
               </p>
               <p className="mt-1 truncate text-sm font-medium text-gray-800">

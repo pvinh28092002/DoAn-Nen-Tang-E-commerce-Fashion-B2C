@@ -1,0 +1,22 @@
+// node --experimental-strip-types --test product-images.test.mjs
+import assert from "node:assert/strict";
+import test from "node:test";
+import { getProductImages, getProductPrice, productImageUrl } from "./src/features/products/utils.ts";
+
+test("Selected photos lead, with stable unique gallery entries", () => {
+  const red = { images: [" red ", "", "red"] };
+  const blue = { images: ["blue", " red"] };
+  assert.deepEqual(getProductImages([]), []);
+  assert.deepEqual(getProductImages([red]), ["red"]);
+  assert.deepEqual(getProductImages([red, blue], blue), ["blue", "red"]);
+  const signed = "https://ik.imagekit.io/shop/p.jpg?token=test";
+  assert.equal(productImageUrl(signed, 900), signed);
+  assert.equal(productImageUrl("https://example.org/p.jpg", 900), "https://example.org/p.jpg");
+});
+
+test("Card prices exclude inactive and sold out SKUs", () => {
+  const sku = { price: "350000", stockQuantity: 1, isActive: true };
+  const variants = [{ ...sku, price: "1", isActive: false }, { ...sku, stockQuantity: 0 }];
+  assert.equal(getProductPrice({ variants }), null);
+  assert.equal(getProductPrice({ variants: [...variants, sku] }), 350000);
+});

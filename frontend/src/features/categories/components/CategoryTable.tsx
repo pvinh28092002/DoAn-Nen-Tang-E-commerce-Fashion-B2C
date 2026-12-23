@@ -26,23 +26,23 @@ export default function CategoryTable({
   };
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-      <table className="w-full text-left text-sm">
+    <div className="relative overflow-x-auto rounded-lg border border-gray-200 bg-white">
+      <table className="w-full min-w-2xl text-left text-sm">
         <thead className="border-b border-gray-200 bg-gray-50 text-gray-600">
           <tr>
-            <th className="px-5 py-4 font-medium">
+            <th scope="col" className="px-5 py-4 font-medium">
               {t.admin.categories.colCategory}
             </th>
-            <th className="px-5 py-4 font-medium">
+            <th scope="col" className="px-5 py-4 font-medium">
               {t.admin.categories.colSlug}
             </th>
-            <th className="px-5 py-4 font-medium">
+            <th scope="col" className="px-5 py-4 font-medium">
               {t.admin.categories.colParent}
             </th>
-            <th className="px-5 py-4 font-medium">
+            <th scope="col" className="px-5 py-4 font-medium">
               {t.admin.categories.colDescription}
             </th>
-            <th className="px-5 py-4 text-right font-medium">
+            <th scope="col" className="px-5 py-4 text-right font-medium">
               {t.admin.categories.colActions}
             </th>
           </tr>

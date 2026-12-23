@@ -1,3 +1,4 @@
+import Dialog from "../../../components/Dialog";
 import { useState } from "react";
 import { useLanguage } from "../../../context/LanguageContext";
 import type { Category } from "../../categories/types";
@@ -146,15 +147,13 @@ export default function ProductCreationModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      role="presentation"
+    <Dialog
+      label={t.admin.products.createTitle}
+      onDismiss={() => { if (!isSubmitting) closeModal(); }}
+      className="fixed inset-0 flex items-center justify-center bg-black/50 p-3 sm:p-5"
     >
       <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="product-modal-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-7"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-panel sm:p-7"
       >
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
@@ -233,6 +232,6 @@ export default function ProductCreationModal({
           />
         </div>
       </section>
-    </div>
+    </Dialog>
   );
 }

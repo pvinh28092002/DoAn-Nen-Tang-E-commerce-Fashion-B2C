@@ -134,6 +134,7 @@ model Order {
   ward      String?
 
   totalAmount Decimal
+  reservationUntil DateTime?
 
   items   OrderItem[]
   payment Payment?
@@ -150,6 +151,8 @@ model OrderItem {
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
   variant ProductVariant @relation(fields: [variantId], references: [id])
 
+  variantImage String?
+  productImage String?
   productName String
   size        String
   color       String
@@ -169,9 +172,24 @@ model Payment {
   status        PaymentStatus @default(PENDING)
   transactionId String?
   payosOrderCode Int? @unique
+  attempts       PaymentAttempt[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model PaymentAttempt {
+  code          Int      @id @default(autoincrement())
+  paymentId     String
+  payment       Payment  @relation(fields: [paymentId], references: [id], onDelete: NoAction)
+  status        String   @default("NEW")
+  linkId        String?
+  accountNumber String?
+  description   String?
+  reference     String?
+  createdAt     DateTime @default(now())
+
+  @@index([paymentId])
 }
 
 enum UserRole {

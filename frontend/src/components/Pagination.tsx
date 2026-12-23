@@ -23,8 +23,8 @@ export default function Pagination({
   const lastItem = Math.min(page * pageSize, totalItems);
 
   return (
-    <div className="flex flex-col gap-3 text-sm text-gray-600 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-3 text-sm text-gray-600 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="pagination-page-size">{t.pagination.rowsPerPage}</label>
         <select
           id="pagination-page-size"
@@ -41,7 +41,7 @@ export default function Pagination({
         <span>{t.pagination.showing(firstItem, lastItem, totalItems)}</span>
       </div>
 
-      <div className="flex items-center justify-between gap-3 sm:justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
         <span>
           {t.pagination.pageOf(totalPages === 0 ? 0 : page, totalPages)}
         </span>

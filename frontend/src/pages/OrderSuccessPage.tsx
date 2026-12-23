@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useLanguage } from "../context/LanguageContext";
-import { getOrderById } from "../features/orders/api";
-import type { Order } from "../features/orders/types";
+import OrderItems from "../features/orders/components/OrderItems";
+import PaymentAction from "../features/orders/components/PaymentAction";
+import { bankState } from "../features/orders/status-rules";
+import { bankPayment, getOrderById } from "../features/orders/api";
+import type { BankPayment, Order } from "../features/orders/types";
 import { formatPrice } from "../lib/format-price";
 
-export default function OrderSuccessPage() {
+export default function OrderSuccessPage({ details = false }: { details?: boolean }) {
   const { t, dateLocale, lang } = useLanguage();
   const { orderId } = useParams<{ orderId: string }>();
 
   const [order, setOrder] = useState<Order | null>(null);
+  const [checkedStatus, setCheckedStatus] = useState<BankPayment["status"]>();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,10 +27,20 @@ export default function OrderSuccessPage() {
         setIsLoading(true);
         setError(null);
 
-        const result = await getOrderById(orderId!);
+        let result = await getOrderById(orderId!);
+        let status: BankPayment["status"] | undefined;
+        if (isActive && bankState(result)) {
+          const checked = await bankPayment(result.id, "check").catch(() => null);
+          status = checked?.status;
+          if ((status === "COMPLETED" || status === "CLOSED") && isActive) {
+            result = await getOrderById(result.id);
+            if (!bankState(result)) status = undefined;
+          }
+        }
 
         if (isActive) {
           setOrder(result);
+          setCheckedStatus(status);
         }
       } catch (err: unknown) {
         if (isActive) {
@@ -80,10 +94,9 @@ export default function OrderSuccessPage() {
     );
   }
 
-  const params = new URLSearchParams(window.location.search);
-  const interrupted = params.has("interrupted") || params.get("cancel") === "true" || params.get("status") === "CANCELLED";
-  const pending = order.payment?.method === "BANK_TRANSFER" && order.paymentStatus === "PENDING";
+  const bank = checkedStatus ?? bankState(order);
   const consistent = order.payment?.status === order.paymentStatus;
+  const paymentLabel = !consistent ? t.orders.paymentUnavailable : bank ? t.bank[bank] : t.status.payment[order.paymentStatus];
   const subtotal = order.items.reduce(
     (sum, item) => sum + Number(item.price) * item.quantity,
     0,
@@ -103,28 +116,27 @@ export default function OrderSuccessPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
       {/* Confirmation */}
-      <section className="mb-10 text-center">
-        <h1 className="text-3xl font-medium tracking-tight">
-          {order.status === "PENDING" ? t.orders.successSubtitle : t.status.order[order.status]}
+      <section className="mb-8 bg-surface p-6 text-center">
+        <h1 className="font-display text-title font-semibold tracking-tight">
+          {details || bank ? t.bank.details : order.status === "PENDING" ? t.orders.successSubtitle : t.status.order[order.status]}
         </h1>
         <p role="status" className="mt-3 text-neutral-700">
-          {!consistent ? t.orders.paymentUnavailable : pending && interrupted
-            ? (lang === "vi" ? "Thanh toán bị gián đoạn. Chưa xác nhận nhận tiền." : "Checkout interrupted. Payment unconfirmed.")
-            : t.orders.paymentStatusLabel + " · " + t.status.payment[order.paymentStatus]}
+          {paymentLabel}
         </p>
-        {(pending || !consistent) && refresh}
+        {bank && <div className="mt-4"><PaymentAction id={order.id} status={bank} /></div>}
+        {(bank || !consistent) && refresh}
         <p className="mt-4 text-sm">
           {t.orders.orderNumberLabel}{" "}
           <span className="font-medium">{order.id}</span>
         </p>
 
-        <p className="mt-1 text-xs text-neutral-400">{orderDate}</p>
+        <p className="mt-1 text-xs text-muted">{orderDate}</p>
       </section>
 
       {/* Order details */}
       <div className="grid gap-8 md:grid-cols-2">
         {/* Delivery information */}
-        <section className="border border-neutral-200 p-6">
+        <section className="border-t border-line py-5">
           <h2 className="mb-5 text-lg font-medium">{t.orders.deliveryInfo}</h2>
 
           <div className="space-y-2 text-sm">
@@ -136,7 +148,7 @@ export default function OrderSuccessPage() {
         </section>
 
         {/* Payment information */}
-        <section className="border border-neutral-200 p-6">
+        <section className="border-t border-line py-5">
           <h2 className="mb-5 text-lg font-medium">{t.orders.paymentInfo}</h2>
 
           <div className="space-y-3 text-sm">
@@ -156,7 +168,7 @@ export default function OrderSuccessPage() {
                 {t.orders.paymentStatusLabel}
               </span>
               <span className="font-medium">
-                {consistent ? t.status.payment[order.paymentStatus] : t.orders.paymentUnavailable}
+                {paymentLabel}
               </span>
             </div>
 
@@ -176,32 +188,7 @@ export default function OrderSuccessPage() {
       <section className="mt-10">
         <h2 className="mb-5 text-lg font-medium">{t.orders.orderSummary}</h2>
 
-        <div className="divide-y divide-neutral-200 border-y border-neutral-200">
-          {order.items.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between gap-4 py-5"
-            >
-              <div>
-                <p className="text-sm font-medium">{item.productName}</p>
-
-                <p className="mt-1 text-xs text-neutral-500">
-                  {item.size && t.orders.sizeLabel(item.size)}
-                  {item.size && item.color && " · "}
-                  {item.color && t.orders.colorLabel(item.color)}
-                </p>
-
-                <p className="mt-1 text-xs text-neutral-500">
-                  {t.orders.quantityLabel(item.quantity)}
-                </p>
-              </div>
-
-              <p className="shrink-0 text-sm font-medium">
-                {formatPrice(Number(item.price) * item.quantity)}
-              </p>
-            </div>
-          ))}
-        </div>
+        <OrderItems items={order.items} />
 
         {/* Price breakdown */}
         <div className="ml-auto mt-6 max-w-sm space-y-3 text-sm">

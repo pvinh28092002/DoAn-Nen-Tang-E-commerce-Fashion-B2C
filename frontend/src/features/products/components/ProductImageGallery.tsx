@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import Dialog from "../../../components/Dialog";
+import { productImageUrl } from "../utils";
+import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../../../context/LanguageContext";
 
 interface ProductImageGalleryProps {
@@ -11,14 +13,8 @@ export default function ProductImageGallery({
   productName,
 }: ProductImageGalleryProps) {
   const { t } = useLanguage();
-  const cleanImages = useMemo(
-    () =>
-      Array.from(
-        new Set(images.map((url) => url.trim()).filter((url) => url.length > 0)),
-      ),
-    [images],
-  );
-
+  const [failed, setFailed] = useState<string[]>([]);
+  const single = images.length <= 1;
   const carouselRef = useRef<HTMLDivElement>(null);
   const [activeSlide, setActiveSlide] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -27,20 +23,16 @@ export default function ProductImageGallery({
     if (lightboxIndex === null) return;
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setLightboxIndex(null);
-        return;
-      }
-      if (cleanImages.length <= 1) return;
+      if (images.length <= 1) return;
       if (event.key === "ArrowLeft") {
         setLightboxIndex((prev) =>
           prev === null
             ? null
-            : (prev - 1 + cleanImages.length) % cleanImages.length,
+            : (prev - 1 + images.length) % images.length,
         );
       } else if (event.key === "ArrowRight") {
         setLightboxIndex((prev) =>
-          prev === null ? null : (prev + 1) % cleanImages.length,
+          prev === null ? null : (prev + 1) % images.length,
         );
       }
     }
@@ -49,14 +41,14 @@ export default function ProductImageGallery({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [lightboxIndex, cleanImages.length]);
+  }, [lightboxIndex, images.length]);
 
   function handleCarouselScroll() {
     const container = carouselRef.current;
     if (!container || container.clientWidth === 0) return;
 
     const index = Math.round(container.scrollLeft / container.clientWidth);
-    const clamped = Math.max(0, Math.min(cleanImages.length - 1, index));
+    const clamped = Math.max(0, Math.min(images.length - 1, index));
     setActiveSlide(clamped);
   }
 
@@ -66,14 +58,14 @@ export default function ProductImageGallery({
 
     container.scrollTo({
       left: index * container.clientWidth,
-      behavior: "smooth",
+      behavior: "auto",
     });
     setActiveSlide(index);
   }
 
-  if (cleanImages.length === 0) {
+  if (images.length === 0) {
     return (
-      <div className="flex aspect-[3/4] w-full items-center justify-center bg-neutral-100 p-6">
+      <div className="single-photo flex aspect-product w-full items-center justify-center bg-white p-6">
         <div className="text-center">
           <span className="text-xs uppercase tracking-[0.2em] text-neutral-400">
             VINH.
@@ -88,39 +80,39 @@ export default function ProductImageGallery({
 
   return (
     <div className="w-full">
-      {/* Mobile Swipeable Carousel (< 768px) */}
-      <div className="md:hidden">
-        <div
-          ref={carouselRef}
-          onScroll={handleCarouselScroll}
-          aria-label={productName}
-          className="flex w-full snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {cleanImages.map((imageUrl, index) => (
-            <div key={imageUrl} className="w-full shrink-0 snap-start">
-              <button
-                type="button"
-                onClick={() => setLightboxIndex(index)}
-                aria-label={`${productName} ${index + 1}`}
-                className="block w-full"
-              >
-                <div className="aspect-[3/4] w-full overflow-hidden bg-neutral-100">
-                  <img
-                    src={`${imageUrl}?tr=w-900,q-80,f-auto`}
-                    alt={`${productName} ${index + 1}`}
-                    loading={index === 0 ? "eager" : "lazy"}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              </button>
-            </div>
-          ))}
-        </div>
+      <div
+        ref={carouselRef}
+        onScroll={handleCarouselScroll}
+        aria-label={productName}
+        className={single ? "single-photo" : "flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] lg:grid lg:grid-cols-2 lg:gap-3 lg:overflow-visible"}
+      >
+        {images.map((url, index) => (
+          <button
+            key={url}
+            type="button"
+            disabled={failed.includes(url)}
+            onClick={() => setLightboxIndex(index)}
+            aria-label={failed.includes(url) ? t.plp.imageComingSoon : `${productName} ${index + 1}`}
+            className="block aspect-product w-full shrink-0 snap-start cursor-zoom-in overflow-hidden bg-white text-sm text-muted"
+          >
+            {failed.includes(url) ? t.plp.imageComingSoon : (
+              <img
+                src={productImageUrl(url, 1000)}
+                alt={`${productName} ${index + 1}`}
+                loading={index === 0 ? "eager" : "lazy"}
+                onError={() => setFailed(prev => [...prev, url])}
+                className="h-full w-full object-contain"
+              />
+            )}
+          </button>
+        ))}
+      </div>
 
-        {cleanImages.length > 1 && (
+      <div className="lg:hidden">
+        {images.length > 1 && (
           <div className="mt-4 flex items-center justify-between px-1">
             <div className="flex items-center gap-1 overflow-x-auto" role="group">
-              {cleanImages.map((_, index) => {
+              {images.map((_, index) => {
                 const isActive = index === activeSlide;
                 return (
                   <button
@@ -129,8 +121,8 @@ export default function ProductImageGallery({
                     aria-pressed={isActive}
                     aria-label={`${index + 1}`}
                     onClick={() => scrollToSlide(index)}
-                    className={`h-8 shrink-0 rounded-full border-y-[13px] border-transparent bg-clip-padding transition-all ${
-                      isActive ? "w-9 bg-[#20201e]" : "w-6 bg-neutral-300"
+                    className={`h-11 shrink-0 rounded-full border-y-[19px] border-transparent bg-clip-padding transition-all ${
+                      isActive ? "w-10 bg-ink" : "w-8 bg-neutral-300"
                     }`}
                   />
                 );
@@ -138,52 +130,16 @@ export default function ProductImageGallery({
             </div>
 
             <span className="text-xs text-neutral-500">
-              {activeSlide + 1}/{cleanImages.length}
+              {activeSlide + 1}/{images.length}
             </span>
           </div>
         )}
       </div>
 
-      {/* Desktop / Tablet Two-Column Gallery (>= 768px) */}
-      <div
-        className={
-          cleanImages.length === 1
-            ? "hidden md:grid md:grid-cols-1"
-            : "hidden md:grid md:grid-cols-2 md:gap-3 lg:gap-4"
-        }
-      >
-        {cleanImages.map((imageUrl, index) => (
-          <button
-            key={imageUrl}
-            type="button"
-            onClick={() => setLightboxIndex(index)}
-            aria-label={`${productName} ${index + 1}`}
-            className="group block w-full cursor-zoom-in overflow-hidden bg-neutral-100 text-left"
-          >
-            <div
-              className={
-                cleanImages.length === 1
-                  ? "aspect-[4/5] w-full overflow-hidden"
-                  : "aspect-[3/4] w-full overflow-hidden"
-              }
-            >
-              <img
-                src={`${imageUrl}?tr=w-1000,q-80,f-auto`}
-                alt={`${productName} ${index + 1}`}
-                loading={index < 2 ? "eager" : "lazy"}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-            </div>
-          </button>
-        ))}
-      </div>
-
-      {/* Lightbox Viewer */}
-      {lightboxIndex !== null && cleanImages[lightboxIndex] && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={productName}
+      {lightboxIndex !== null && images[lightboxIndex] && (
+        <Dialog
+          label={productName}
+          onDismiss={() => setLightboxIndex(null)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
         >
           <div
@@ -196,17 +152,17 @@ export default function ProductImageGallery({
             type="button"
             onClick={() => setLightboxIndex(null)}
             aria-label={t.pdp.closeImageViewer}
-            className="fixed top-4 right-5 z-20 px-3 py-1 text-2xl leading-none text-white/80 transition hover:text-white"
+            className="fixed top-4 right-5 z-20 size-11 text-2xl leading-none text-white/80 transition hover:text-white"
           >
             ×
           </button>
 
-          {cleanImages.length > 1 && (
+          {images.length > 1 && (
             <button
               type="button"
               onClick={() =>
                 setLightboxIndex(
-                  (lightboxIndex - 1 + cleanImages.length) % cleanImages.length,
+                  (lightboxIndex - 1 + images.length) % images.length,
                 )
               }
               aria-label={t.pdp.previousImage}
@@ -217,23 +173,27 @@ export default function ProductImageGallery({
           )}
 
           <div className="relative z-10 flex max-h-[88vh] max-w-5xl flex-col items-center">
-            <img
-              src={`${cleanImages[lightboxIndex]}?tr=w-1600,q-85,f-auto`}
+            {failed.includes(images[lightboxIndex]) ? (
+              <p className="text-white">{t.plp.imageComingSoon}</p>
+            ) : <img
+              key={images[lightboxIndex]}
+              src={images[lightboxIndex]}
+              onError={() => setFailed(prev => [...prev, images[lightboxIndex]])}
               alt={`${productName} ${lightboxIndex + 1}`}
               className="max-h-[82vh] max-w-full object-contain"
-            />
-            {cleanImages.length > 1 && (
+            />}
+            {images.length > 1 && (
               <p className="mt-3 text-xs tracking-[0.15em] text-white/75">
-                {lightboxIndex + 1} / {cleanImages.length}
+                {lightboxIndex + 1} / {images.length}
               </p>
             )}
           </div>
 
-          {cleanImages.length > 1 && (
+          {images.length > 1 && (
             <button
               type="button"
               onClick={() =>
-                setLightboxIndex((lightboxIndex + 1) % cleanImages.length)
+                setLightboxIndex((lightboxIndex + 1) % images.length)
               }
               aria-label={t.pdp.nextImage}
               className="fixed right-4 z-20 border border-white/25 bg-black/40 px-3.5 py-2 text-lg text-white transition hover:bg-black/70"
@@ -241,7 +201,7 @@ export default function ProductImageGallery({
               ›
             </button>
           )}
-        </div>
+        </Dialog>
       )}
     </div>
   );

@@ -1,20 +1,28 @@
-import type { Product } from "./types";
+import type { Product, ProductVariant } from "./types";
 
 export function getProductThumbnail(product: Product): string | null {
   return (
     product.variants
+      .filter(variant => variant.isActive)
       .flatMap((variant) => variant.images)
       .find((url) => url.trim().length > 0) ?? null
   );
 }
 
-export function getProductImages(product: Product): string[] {
-  return product.variants.flatMap((variant) => variant.images);
+export function getProductImages(variants: ProductVariant[], selected?: ProductVariant): string[] {
+  const urls = [...(selected?.images ?? []), ...variants.flatMap(v => v.images)];
+  return [...new Set(urls.map(url => url.trim()).filter(Boolean))];
+}
+
+export function productImageUrl(url: string, width: number) {
+  return url.startsWith("https://ik.imagekit.io/") && !/[?#]/.test(url)
+    ? `${url}?tr=w-${width},q-85,f-auto`
+    : url;
 }
 
 export function getProductPrice(product: Product): number | null {
   const prices = product.variants
-    .filter((variant) => variant.stockQuantity > 0)
+    .filter((variant) => variant.isActive && variant.stockQuantity > 0)
     .map((variant) => Number(variant.price))
     .filter((price) => Number.isFinite(price) && price >= 0);
 

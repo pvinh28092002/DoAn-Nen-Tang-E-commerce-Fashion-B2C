@@ -10,7 +10,6 @@ interface RelatedProductsProps {
 }
 
 const RELATED_LIMIT = 4;
-const categoryProductsCache = new Map<string, Product[]>();
 
 export default function RelatedProducts({
   currentProductId,
@@ -27,34 +26,24 @@ export default function RelatedProducts({
       try {
         setIsLoading(true);
 
-        let categoryPool = categoryProductsCache.get(categoryId);
-        if (!categoryPool) {
-          const response = await getActiveProducts({
-            page: 1,
-            pageSize: RELATED_LIMIT + 1,
-            categoryId,
-            sort: "newest",
-          });
-          categoryPool = response.items;
-          categoryProductsCache.set(categoryId, categoryPool);
-        }
-
-        const primary = categoryPool.filter(
+        const response = await getActiveProducts({
+          page: 1,
+          pageSize: RELATED_LIMIT + 1,
+          categoryId,
+          sort: "newest",
+        });
+        if (!isActive) return;
+        const primary = response.items.filter(
           (item) => item.id !== currentProductId,
         );
         const collected: Product[] = primary.slice(0, RELATED_LIMIT);
 
         if (collected.length < RELATED_LIMIT) {
-          let fallbackPool = categoryProductsCache.get("__fallback__");
-          if (!fallbackPool) {
-            const fallbackResponse = await getActiveProducts({
-              page: 1,
-              pageSize: 8,
-              sort: "newest",
-            });
-            fallbackPool = fallbackResponse.items;
-            categoryProductsCache.set("__fallback__", fallbackPool);
-          }
+          const { items: fallbackPool } = await getActiveProducts({
+            page: 1,
+            pageSize: 8,
+            sort: "newest",
+          });
 
           const seen = new Set(collected.map((item) => item.id));
           seen.add(currentProductId);
@@ -94,8 +83,8 @@ export default function RelatedProducts({
   }
 
   return (
-    <section className="mt-20 border-t border-neutral-200 pt-14 md:mt-24 md:pt-16">
-      <h2 className="mb-10 text-center font-display text-xl font-semibold tracking-[0.06em] text-[#20201e] md:text-2xl">
+    <section className="mt-14 border-t border-line pt-8 pb-12">
+      <h2 className="mb-6 font-display text-xl font-semibold tracking-tight text-ink md:text-2xl">
         {t.pdp.relatedProducts}
       </h2>
 
@@ -106,7 +95,7 @@ export default function RelatedProducts({
         >
           {Array.from({ length: RELATED_LIMIT }, (_, index) => (
             <div key={index}>
-              <div className="aspect-square animate-pulse bg-neutral-100" />
+              <div className="aspect-product animate-pulse bg-neutral-100" />
               <div className="mt-3 h-4 w-2/3 animate-pulse bg-neutral-100" />
               <div className="mt-2 h-3 w-1/3 animate-pulse bg-neutral-100" />
             </div>

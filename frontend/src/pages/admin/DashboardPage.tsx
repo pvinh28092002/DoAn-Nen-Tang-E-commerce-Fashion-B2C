@@ -35,7 +35,7 @@ export default function DashboardPage() {
   }, [range]);
 
   const empty = <p className="text-sm text-neutral-500">{vi ? "Không có dữ liệu" : "No records"}</p>;
-  const card = "min-w-0 rounded-xl border border-neutral-200 bg-white p-5";
+  const card = "min-w-0 rounded-control border border-line bg-white p-4";
   const row = "flex justify-between gap-3 py-2 text-sm hover:underline";
   const peak = data?.trend.reduce((max, point) => Math.max(max, Number(point.sales)), 1) ?? 1;
   return (
@@ -62,7 +62,7 @@ export default function DashboardPage() {
             [vi ? "Sản phẩm đang bán" : "Active products", data.products],
           ].map(([label, value]) => <div key={label} className={card}>
             <dt className="text-sm text-neutral-600">{label}</dt>
-            <dd className="mt-2 text-2xl font-semibold tabular-nums">{value}</dd>
+            <dd className="mt-2 text-xl xl:text-2xl font-semibold tracking-tight tabular-nums">{value}</dd>
           </div>)}
         </dl>
         <div className="grid gap-4 lg:grid-cols-2">
@@ -72,7 +72,7 @@ export default function DashboardPage() {
               {!data.trend.length && empty}
               {data.trend.map(point => <div key={point.period} className="text-xs tabular-nums">
                 <div className="mb-1 flex justify-between">{point.period}<span>{formatPrice(point.sales)}</span></div>
-                <div className="h-2 rounded bg-emerald-700" style={{ width: Number(point.sales) / peak * 100 + "%" }} />
+                <div className="h-2 rounded bg-brand" style={{ width: Number(point.sales) / peak * 100 + "%" }} />
               </div>)}
             </div>
           </section>

@@ -101,8 +101,8 @@ export default function ProductsPage() {
       : categoriesError;
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">{t.admin.products.title}</h1>
           <p className="text-sm text-gray-500">{t.admin.products.subtitle}</p>
@@ -117,7 +117,7 @@ export default function ProductsPage() {
         </button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 lg:grid-cols-3">
         <div>
           <label
             htmlFor="product-search"
@@ -134,7 +134,7 @@ export default function ProductsPage() {
               setPage(1);
             }}
             placeholder={t.admin.products.searchPlaceholder}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
           />
         </div>
         <div>

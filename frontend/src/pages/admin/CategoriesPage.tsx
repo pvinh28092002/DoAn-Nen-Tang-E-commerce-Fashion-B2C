@@ -1,3 +1,4 @@
+import Dialog from "../../components/Dialog";
 // src/pages/admin/CategoriesPage.tsx
 
 import { useEffect, useState } from "react";
@@ -128,7 +129,7 @@ export default function CategoriesPage() {
 
   return (
     <section>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">
             {t.admin.categories.title}
@@ -207,8 +208,8 @@ export default function CategoriesPage() {
       )}
 
       {isFormOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+        <Dialog label={selectedCategory ? t.admin.categories.editTitle : t.admin.categories.createTitle} onDismiss={handleCloseForm} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-control bg-white p-6 shadow-panel">
             <div className="mb-6">
               <h2 className="text-xl font-semibold text-gray-900">
                 {selectedCategory
@@ -231,7 +232,7 @@ export default function CategoriesPage() {
               onCancel={handleCloseForm}
             />
           </div>
-        </div>
+        </Dialog>
       )}
     </section>
   );

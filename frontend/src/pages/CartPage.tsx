@@ -8,25 +8,32 @@ import { formatPrice } from "../lib/format-price";
 
 function CartSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-3 lg:gap-10 animate-pulse">
-      <div className="space-y-5 lg:col-span-2">
-        {[1, 2, 3].map((item) => (
-          <div key={item} className="flex gap-5 border-b pb-6">
-            <div className="h-32 w-28 shrink-0 bg-neutral-200" />
-            <div className="flex-1 space-y-4 py-2">
-              <div className="h-4 w-2/3 bg-neutral-200" />
-              <div className="h-3 w-1/3 bg-neutral-200" />
-              <div className="h-4 w-1/4 bg-neutral-200" />
-            </div>
-          </div>
-        ))}
+    <div className="animate-pulse" aria-hidden="true">
+      <div className="mb-6 flex h-9 justify-between border-b border-line pb-4">
+        <div className="h-4 w-16 bg-surface" />
+        <div className="h-4 w-32 bg-surface" />
       </div>
+      <div className="grid gap-6 lg:grid-cols-3 lg:gap-10">
+        <div className="space-y-2 lg:col-span-2">
+          {[1, 2, 3].map((item) => (
+            <div key={item} className="flex gap-4 border-b border-line py-6">
+              <div className="aspect-product w-24 shrink-0 self-start bg-surface md:w-32" />
+              <div className="flex flex-1 flex-col gap-3">
+                <div className="h-4 w-2/3 bg-neutral-200" />
+                <div className="h-3 w-1/3 bg-neutral-200" />
+                <div className="h-4 w-1/4 bg-neutral-200" />
+                <div className="mt-auto h-11 w-36 bg-surface" />
+              </div>
+            </div>
+          ))}
+        </div>
 
-      <div className="h-64 space-y-5 border p-6">
-        <div className="h-5 w-1/2 bg-neutral-200" />
-        <div className="h-4 w-full bg-neutral-200" />
-        <div className="h-4 w-full bg-neutral-200" />
-        <div className="h-12 w-full bg-neutral-200" />
+        <div className="h-64 space-y-5 bg-surface p-6">
+          <div className="h-5 w-1/2 bg-neutral-200" />
+          <div className="h-4 w-full bg-neutral-200" />
+          <div className="h-4 w-full bg-neutral-200" />
+          <div className="h-12 w-full bg-neutral-200" />
+        </div>
       </div>
     </div>
   );
@@ -39,6 +46,7 @@ export default function CartPage() {
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const [pending, setPending] = useState(0);
   const navigate = useNavigate();
 
   const handleItemRemoved = (itemId: string) => {
@@ -108,9 +116,9 @@ export default function CartPage() {
   const displayError = error === "__FALLBACK__" ? t.cart.loadError : error;
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <section className="store-frame py-8 md:py-12">
       <div className="mb-10">
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-display text-title font-semibold tracking-tight">
           {t.cart.title}
         </h1>
       </div>
@@ -134,14 +142,14 @@ export default function CartPage() {
           <p className="mt-3 text-sm text-neutral-500">{t.cart.emptyDesc}</p>
           <Link
             to="/products"
-            className="mt-7 inline-block bg-black px-8 py-3 text-sm text-white transition hover:bg-neutral-800"
+            className="mt-7 inline-block bg-ink px-8 py-3 text-sm text-white transition hover:bg-neutral-800"
           >
             {t.cart.exploreProducts}
           </Link>
         </div>
       ) : (
         <>
-          <div className="mb-6 flex items-center justify-between border-b pb-4">
+          <div className="mb-6 flex items-center justify-between border-b border-line pb-4">
             <p className="text-sm text-neutral-500">
               {t.common.itemsCount(itemsCount)}
             </p>
@@ -157,6 +165,7 @@ export default function CartPage() {
             <section className="space-y-2 lg:col-span-2">
               {cartItems.map((item) => (
                 <CartItemCard
+                  onPendingChange={delta => setPending(count => count + delta)}
                   key={item.id}
                   item={item}
                   onRemoveSuccess={handleItemRemoved}
@@ -165,7 +174,7 @@ export default function CartPage() {
               ))}
             </section>
 
-            <aside className="h-fit border border-neutral-200 p-6 lg:sticky lg:top-24">
+            <aside className="h-fit bg-surface p-6 tabular-nums lg:sticky lg:top-24">
               <h2 className="mb-6 text-lg font-semibold">
                 {t.cart.orderSummary}
               </h2>
@@ -194,8 +203,8 @@ export default function CartPage() {
               <button
                 type="button"
                 onClick={() => navigate("/checkout")}
-                disabled={cartItems.length === 0 || hasUnavailableItems}
-                className="mt-7 w-full bg-black px-6 py-4 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={pending > 0 || cartItems.length === 0 || hasUnavailableItems}
+                className="mt-7 w-full bg-ink px-6 py-4 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t.cart.proceedToCheckout}
               </button>
@@ -209,6 +218,6 @@ export default function CartPage() {
           </div>
         </>
       )}
-    </main>
+    </section>
   );
 }

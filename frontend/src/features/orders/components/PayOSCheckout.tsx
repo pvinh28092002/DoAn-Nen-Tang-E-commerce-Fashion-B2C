@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { usePayOS } from "@payos/payos-checkout";
 
 interface PayOSCheckoutProps {
@@ -8,21 +8,27 @@ interface PayOSCheckoutProps {
   onExit: () => void;
 }
 
-export default function PayOSCheckout({ checkoutUrl, returnUrl, onSuccess, onExit }: PayOSCheckoutProps) {
-  const { open } = usePayOS({
+export default memo(function PayOSCheckout({ checkoutUrl, returnUrl, onSuccess, onExit }: PayOSCheckoutProps) {
+  const { open, exit } = usePayOS({
     RETURN_URL: returnUrl,
     ELEMENT_ID: "payos-checkout",
     CHECKOUT_URL: checkoutUrl,
     embedded: true,
     onSuccess,
     onExit,
+    onCancel: onExit,
   });
 
-  useEffect(() => open(), [open]);
+  useEffect(() => {
+    open();
+    const frame = document.querySelector("#payos-checkout iframe");
+    frame?.setAttribute("title", "VietQR · PayOS");
+    return () => { if (frame?.parentNode) exit(); };
+  }, [open, exit]);
 
   return (
-    <section className="mb-8 border border-neutral-200 p-4" aria-label="PayOS payment">
+    <section className="min-w-0" aria-label="VietQR · PayOS">
       <div id="payos-checkout" className="h-[620px] w-full" />
     </section>
   );
-}
+});

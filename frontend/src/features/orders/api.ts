@@ -4,6 +4,7 @@ import type {
   ApiResponse,
   AdminOrdersQuery,
   CheckoutRequest,
+  BankPayment,
   Order,
   PaginatedResult,
   UpdateOrderStatusInput,
@@ -25,8 +26,15 @@ export async function checkout(data: CheckoutRequest, items: CartItem[]): Promis
   return response.data;
 }
 
+export async function bankPayment(id: string, mode: "resume" | "check" | "retry") {
+  const response = await apiRequest<ApiResponse<BankPayment>>(
+    `/orders/${encodeURIComponent(id)}/payment?mode=${mode}`, { method: "POST" },
+  );
+  return response.data;
+}
+
 export async function getOrderById(id: string): Promise<Order> {
-  const response = await apiRequest<ApiResponse<Order>>(`/orders/${id}`);
+  const response = await apiRequest<ApiResponse<Order>>(`/orders/${encodeURIComponent(id)}`);
 
   if (!response.success) {
     throw new Error("Failed to fetch order");

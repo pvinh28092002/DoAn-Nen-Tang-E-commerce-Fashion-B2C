@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useLanguage } from "../../../context/LanguageContext";
 import type { Category } from "../../categories/types";
 
@@ -42,10 +42,10 @@ function FilterSection({
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
-        className="flex w-full items-center justify-between text-left text-xs font-medium uppercase tracking-[0.12em] text-[#20201e]"
+        className="flex w-full items-center justify-between min-h-9 text-left text-sm font-semibold text-ink"
       >
         <span>{title}</span>
-        <span className="text-base font-normal leading-none text-neutral-500">
+        <span aria-hidden="true" className="text-base font-normal leading-none text-neutral-500">
           {isOpen ? "−" : "+"}
         </span>
       </button>
@@ -73,6 +73,7 @@ export default function ProductFilterSidebar({
   showHeading = true,
 }: ProductFilterSidebarProps) {
   const { t } = useLanguage();
+  const id = useId();
   const [minInput, setMinInput] = useState(minPrice);
   const [maxInput, setMaxInput] = useState(maxPrice);
   const [prevMin, setPrevMin] = useState(minPrice);
@@ -89,7 +90,7 @@ export default function ProductFilterSidebar({
   }
 
   return (
-    <div className="text-[#20201e]">
+    <div className="text-ink">
       {showHeading && (
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-medium tracking-tight">
@@ -124,11 +125,12 @@ export default function ProductFilterSidebar({
           <li>
             <button
               type="button"
+              aria-pressed={!selectedCategoryId}
               onClick={() => onSelectCategory("")}
-              className={`block w-full text-left transition ${
+              className={`block min-h-8 w-full text-left transition aria-pressed:underline underline-offset-4 ${
                 !selectedCategoryId
-                  ? "font-medium text-[#20201e]"
-                  : "text-neutral-500 hover:text-[#20201e]"
+                  ? "font-medium text-ink"
+                  : "text-neutral-500 hover:text-ink"
               }`}
             >
               {t.plp.all}
@@ -140,13 +142,14 @@ export default function ProductFilterSidebar({
               <li key={category.id} className={depth > 0 ? "pl-3" : undefined}>
                 <button
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() =>
                     onSelectCategory(isSelected ? "" : category.id)
                   }
-                  className={`block w-full text-left transition ${
+                  className={`block min-h-8 w-full text-left transition aria-pressed:underline underline-offset-4 ${
                     isSelected
-                      ? "font-medium text-[#20201e]"
-                      : "text-neutral-500 hover:text-[#20201e]"
+                      ? "font-medium text-ink"
+                      : "text-neutral-500 hover:text-ink"
                   }`}
                 >
                   {category.name}
@@ -168,10 +171,10 @@ export default function ProductFilterSidebar({
                   type="button"
                   onClick={() => onToggleSize(size)}
                   aria-pressed={isSelected}
-                  className={`border px-3 py-1.5 text-xs transition ${
+                  className={`min-h-10 border px-3 py-1.5 text-xs transition ${
                     isSelected
-                      ? "border-[#20201e] bg-[#20201e] text-white"
-                      : "border-neutral-200 bg-white text-neutral-700 hover:border-[#20201e]"
+                      ? "border-ink bg-ink text-white"
+                      : "border-neutral-200 bg-white text-neutral-700 hover:border-ink"
                   }`}
                 >
                   {size}
@@ -180,7 +183,7 @@ export default function ProductFilterSidebar({
             })}
           </div>
         ) : (
-          <p className="text-xs text-neutral-400">{t.plp.noSizes}</p>
+          <p className="text-xs text-muted">{t.plp.noSizes}</p>
         )}
       </FilterSection>
 
@@ -197,15 +200,15 @@ export default function ProductFilterSidebar({
                     aria-pressed={isSelected}
                     className={`flex w-full items-center gap-2.5 text-left transition ${
                       isSelected
-                        ? "font-medium text-[#20201e]"
-                        : "text-neutral-500 hover:text-[#20201e]"
+                        ? "font-medium text-ink"
+                        : "text-neutral-500 hover:text-ink"
                     }`}
                   >
                     <span
                       aria-hidden="true"
                       className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center border ${
                         isSelected
-                          ? "border-[#20201e] bg-[#20201e] text-white"
+                          ? "border-ink bg-ink text-white"
                           : "border-neutral-300 bg-white"
                       }`}
                     >
@@ -220,7 +223,7 @@ export default function ProductFilterSidebar({
             })}
           </ul>
         ) : (
-          <p className="text-xs text-neutral-400">{t.plp.noColors}</p>
+          <p className="text-xs text-muted">{t.plp.noColors}</p>
         )}
       </FilterSection>
 
@@ -234,41 +237,41 @@ export default function ProductFilterSidebar({
         >
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor="filter-min-price" className="sr-only">
+              <label htmlFor={id + "-min"} className="sr-only">
                 {t.plp.minPricePlaceholder}
               </label>
               <input
-                id="filter-min-price"
+                id={id + "-min"}
                 type="number"
                 min={0}
                 inputMode="numeric"
                 value={minInput}
                 onChange={(event) => setMinInput(event.target.value)}
                 placeholder={t.plp.minPricePlaceholder}
-                className="w-full border border-neutral-200 bg-white px-2.5 py-2 text-xs text-[#20201e] placeholder:text-neutral-400 focus:border-[#20201e] focus:outline-none"
+                className="w-full border border-neutral-200 bg-white px-2.5 py-2 text-xs text-ink placeholder:text-muted focus:border-ink focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="filter-max-price" className="sr-only">
+              <label htmlFor={id + "-max"} className="sr-only">
                 {t.plp.maxPricePlaceholder}
               </label>
               <input
-                id="filter-max-price"
+                id={id + "-max"}
                 type="number"
-                min={0}
                 inputMode="numeric"
+                min={minInput || 0}
                 value={maxInput}
                 onChange={(event) => setMaxInput(event.target.value)}
                 placeholder={t.plp.maxPricePlaceholder}
-                className="w-full border border-neutral-200 bg-white px-2.5 py-2 text-xs text-[#20201e] placeholder:text-neutral-400 focus:border-[#20201e] focus:outline-none"
+                className="w-full border border-neutral-200 bg-white px-2.5 py-2 text-xs text-ink placeholder:text-muted focus:border-ink focus:outline-none"
               />
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full border border-[#20201e] px-4 py-2 text-xs font-medium uppercase tracking-[0.1em] text-[#20201e] transition hover:bg-[#20201e] hover:text-white"
+            className="w-full border border-ink px-4 py-2 text-xs font-medium uppercase tracking-[0.1em] text-ink transition hover:bg-ink hover:text-white"
           >
             {t.plp.apply}
           </button>

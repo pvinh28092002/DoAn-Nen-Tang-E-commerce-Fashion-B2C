@@ -7,14 +7,7 @@ import {
 } from "../schemas/order.schema.js";
 import { z } from "zod";
 import { Prisma } from "../generated/prisma/client.js";
-import { PayOS } from "@payos/node";
-import { randomInt } from "node:crypto";
-
-const payOS = new PayOS({
-  clientId: process.env.PAYOS_CLIENT_ID!,
-  apiKey: process.env.PAYOS_API_KEY!,
-  checksumKey: process.env.PAYOS_CHECKSUM_KEY!,
-});
+import { closeUnpaidLinks, lockOrder } from "./payment.service.js";
 
 type CheckoutData = z.infer<typeof checkoutSchema>;
 type AdminOrdersQuery = z.infer<typeof adminOrdersQuerySchema>;
@@ -24,7 +17,6 @@ export async function createOrder(
   orderData: CheckoutData,
 ) {
   const { paymentMethod } = orderData;
-  const orderCode = paymentMethod === "BANK_TRANSFER" ? randomInt(100_000_000, 1_000_000_000) : null;
   const cartItems = await prisma.cartItem.findMany({
     where: {
       cart: {
@@ -34,7 +26,7 @@ export async function createOrder(
     include: {
       variant: {
         include: {
-          product: true,
+          product: { include: { variants: { where: { isActive: true }, select: { images: true } } } },
         },
       },
     },
@@ -113,11 +105,14 @@ export async function createOrder(
     city: deliveryAddress.city,
     district: deliveryAddress.district,
     ward: deliveryAddress.ward,
-    totalAmount: totalAmount,
+    totalAmount,
+    reservationUntil: paymentMethod === "BANK_TRANSFER" ? new Date(Date.now() + 30 * 60_000) : null,
   };
   const orderItemsData = cartItems.map((item) => ({
     variantId: item.variantId,
     productName: item.variant.product.name,
+    variantImage: item.variant.images[0],
+    productImage: item.variant.product.variants.flatMap(v => v.images).find(url => url && url !== item.variant.images[0]),
     size: item.variant.size ?? "",
     color: item.variant.color ?? "",
     sku: item.variant.sku,
@@ -125,7 +120,7 @@ export async function createOrder(
     quantity: item.quantity,
   }));
 
-  const newOrder = await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     const order = await tx.order.create({
       data: {
         ...newOrderData,
@@ -135,7 +130,6 @@ export async function createOrder(
         payment: {
           create: {
             method: paymentMethod,
-            payosOrderCode: orderCode,
             status: "PENDING",
           },
         },
@@ -199,96 +193,30 @@ export async function createOrder(
     }
     return order;
   });
-
-  if (orderCode !== null) {
-    const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:5173";
-    const returnUrl = frontendUrl + "/orders/" + newOrder.id + "/success";
-    let paymentLink;
-    try {
-      paymentLink = await payOS.paymentRequests.create({
-        orderCode,
-        amount: totalAmount.toNumber(),
-        description: "Order " + orderCode,
-        returnUrl,
-        cancelUrl: returnUrl + "?interrupted=1",
-      });
-    } catch {
-      await cancelOrderById(userId, newOrder.id);
-      throw new AppError(502, "Payment link unavailable. Check order history before retrying.");
-    }
-    const current = await getOrderById(userId, newOrder.id);
-    if (current.status === "CANCELLED") {
-      await closeLink(orderCode);
-      throw new AppError(409, "Order already cancelled");
-    }
-    return { ...current, paymentCheckoutUrl: paymentLink.checkoutUrl };
-  }
-  return newOrder;
 }
 
-async function closeLink(code: number) {
-  try {
-    await payOS.paymentRequests.cancel(code, "Order cancelled");
-  } catch {
-    console.warn("PayOS link cancellation not confirmed");
-  }
-}
-
-export async function processPayOSWebhook(webhook: unknown) {
-  const data = await payOS.webhooks.verify(
-    webhook as Parameters<typeof payOS.webhooks.verify>[0],
-  ).catch(() => { throw new AppError(400, "Invalid PayOS webhook"); });
-  if (data.code !== "00") return;
-  if (data.orderCode <= 0 || data.orderCode > 2147483647 || !data.reference || data.currency !== "VND") {
-    throw new AppError(400, "Invalid payment reference or currency");
-  }
-
-  await prisma.$transaction(async (tx) => {
-    const payment = await tx.payment.findUnique({
-      where: { payosOrderCode: data.orderCode },
-      include: { order: true },
-    });
-    if (!payment) {
-      console.warn("Unmatched PayOS webhook");
-      return;
-    }
-    if (payment.method !== "BANK_TRANSFER" || !payment.order.totalAmount.eq(data.amount)) {
-      throw new AppError(400, "Payment does not match an order");
-    }
-    if (payment.order.paymentStatus !== payment.status) throw new AppError(409, "Inconsistent payment");
-    if (payment.status === "COMPLETED" || payment.status === "REFUNDED") return;
-
-    // A late transfer settles the payment even if cancellation won the order lock.
-    const changed = await tx.order.updateMany({
-      where: { id: payment.orderId, paymentStatus: payment.status },
-      data: { paymentStatus: "COMPLETED" },
-    });
-    if (changed.count) {
-      await tx.payment.update({
-        where: { id: payment.id, status: payment.status },
-        data: { status: "COMPLETED", transactionId: data.reference },
-      });
-    }
-  });
-}
+const customerDetails = {
+  items: { include: { variant: { select: {
+    images: true,
+    product: { select: { variants: { where: { isActive: true }, select: { images: true } } } },
+  } } } },
+  payment: { include: { attempts: { orderBy: { code: "desc" }, take: 1, select: { status: true } } } },
+} as const;
 
 export async function getOrders(userId: string) {
-  const orders = await prisma.order.findMany({
+  return prisma.order.findMany({
     where: { userId },
     orderBy: {
       createdAt: "desc",
     },
-    include: {
-      payment: true,
-      items: true,
-    },
+    include: customerDetails,
   });
-  return orders;
 }
 
 export async function cancelOrderById(userId: string | null, orderId: string) {
   const cancelled = await prisma.$transaction(
     async (tx) => {
+      await lockOrder(tx, orderId, userId);
       const existingOrder = await tx.order.findFirst({
         where: {
           id: orderId,
@@ -311,6 +239,9 @@ export async function cancelOrderById(userId: string | null, orderId: string) {
       const { payment, paymentStatus } = existingOrder;
       if (payment?.status !== paymentStatus || !["PENDING", "FAILED"].includes(paymentStatus)) {
         throw new AppError(409, "Only unpaid orders with consistent payment records can be cancelled");
+      }
+      if (payment.method === "BANK_TRANSFER" && payment.payosOrderCode !== null) {
+        if (!await closeUnpaidLinks(tx, existingOrder, payment)) return null;
       }
       const result = await tx.order.updateMany({
         where: {
@@ -347,10 +278,7 @@ export async function cancelOrderById(userId: string | null, orderId: string) {
 
       return tx.order.findUniqueOrThrow({
         where: { id: orderId },
-        include: {
-          items: true,
-          payment: true,
-        },
+        include: customerDetails,
       });
     },
     {
@@ -358,14 +286,31 @@ export async function cancelOrderById(userId: string | null, orderId: string) {
       timeout: 20_000,
     },
   );
-  if (cancelled.payment?.payosOrderCode) await closeLink(cancelled.payment.payosOrderCode);
+  if (!cancelled) throw new AppError(409, "Payment already received");
   return cancelled;
+}
+
+export async function expireBankReservations() {
+  const due = await prisma.order.findMany({
+    where: {
+      status: "PENDING", paymentStatus: { in: ["PENDING", "FAILED"] },
+      reservationUntil: { lte: new Date() }, payment: { method: "BANK_TRANSFER" },
+    },
+    select: { id: true },
+  });
+  for (const order of due) {
+    try {
+      await cancelOrderById(null, order.id);
+    } catch {
+      console.warn("Bank reservation still needs review", order.id);
+    }
+  }
 }
 
 export async function getOrderById(userId: string, orderId: string) {
   const order = await prisma.order.findUnique({
     where: { id: orderId, userId: userId },
-    include: { items: true, payment: true },
+    include: customerDetails,
   });
   if (!order) {
     throw new AppError(404, "Order not found");

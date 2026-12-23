@@ -1,3 +1,4 @@
+import Dialog from "../components/Dialog";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useLanguage } from "../context/LanguageContext";
@@ -247,7 +248,7 @@ export default function ProductsListingPage() {
 
   function handlePageChange(nextPage: number) {
     updateQuery({ page: nextPage });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
 
   // Load categories once for the Shop filter section.
@@ -269,20 +270,12 @@ export default function ProductsListingPage() {
     };
   }, []);
 
-  // Close mobile filter drawer on Escape.
   useEffect(() => {
     if (!isMobileFilterOpen) return;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setIsMobileFilterOpen(false);
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    const desktop = matchMedia("(min-width: 64rem)");
+    const close = () => setIsMobileFilterOpen(false);
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
   }, [isMobileFilterOpen]);
 
   // Fetch active products whenever URL query parameters change.
@@ -339,10 +332,8 @@ export default function ProductsListingPage() {
         setProducts(result.items);
         setTotalItems(result.totalItems);
         setTotalPages(result.totalPages);
-        if (result.availableFilters) {
-          setAvailableSizes(result.availableFilters.sizes);
-          setAvailableColors(result.availableFilters.colors);
-        }
+        setAvailableSizes(result.availableFilters?.sizes ?? []);
+        setAvailableColors(result.availableFilters?.colors ?? []);
       } catch (loadError: unknown) {
         if (isActive) {
           setError(
@@ -396,20 +387,20 @@ export default function ProductsListingPage() {
   };
 
   return (
-    <section className="w-full min-h-[60vh] px-6 py-8 md:px-8 md:py-10 lg:px-10">
+    <section className="catalog-frame py-6">
       {/* Breadcrumb Navigation */}
       <nav
-        aria-label="Breadcrumb"
+        aria-label={t.nav.shop}
         className="mb-8 border-b border-neutral-100 pb-4 text-xs text-neutral-500"
       >
         <ol className="flex items-center gap-2">
           <li>
-            <Link to="/" className="transition hover:text-[#20201e]">
+            <Link to="/" className="transition hover:text-ink">
               {t.nav.home}
             </Link>
           </li>
           <li aria-hidden="true">/</li>
-          <li className="text-[#20201e]" aria-current="page">
+          <li className="text-ink" aria-current="page">
             {t.plp.title}
           </li>
         </ol>
@@ -418,14 +409,14 @@ export default function ProductsListingPage() {
       {/* Responsive Two-Column Layout */}
       <div className="flex flex-col lg:flex-row lg:items-start lg:gap-6">
         {/* Desktop Left Sidebar */}
-        <aside className="hidden w-[280px] shrink-0 lg:block">
+        <aside className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] w-52 shrink-0 overflow-y-auto p-1 lg:block xl:w-60">
           <ProductFilterSidebar {...filterSidebarProps} />
         </aside>
 
         {/* Right Main Content */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-4">
-            <h1 className="font-display text-3xl font-semibold tracking-[-0.04em] text-[#20201e] md:text-4xl">
+        <div className="min-w-0 flex-1" aria-busy={isLoading}>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h1 className="font-display text-3xl font-semibold tracking-[-0.04em] text-ink md:text-4xl">
               {t.plp.title}
             </h1>
 
@@ -439,8 +430,12 @@ export default function ProductsListingPage() {
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(true)}
-                className="border border-neutral-300 px-4 py-2 text-xs font-medium uppercase tracking-[0.1em] text-[#20201e] transition hover:border-[#20201e] lg:hidden"
+                aria-expanded={isMobileFilterOpen}
+                className="inline-flex min-h-11 items-center gap-2 border border-line px-4 text-sm font-medium text-ink transition hover:border-ink lg:hidden"
               >
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <path d="M2 7h4m5 0h11M2 17h11m5 0h4" /><circle cx="8.5" cy="7" r="2.5" /><circle cx="15.5" cy="17" r="2.5" />
+                </svg>
                 {activeFilterCount > 0
                   ? t.plp.filterWithCount(activeFilterCount)
                   : t.plp.filter}
@@ -448,10 +443,27 @@ export default function ProductsListingPage() {
             </div>
           </div>
 
-          {/* Horizontal Sorting Toolbar */}
+          <form role="search" className="mt-5 flex border-b border-line focus-within:border-ink" onSubmit={event => {
+            event.preventDefault();
+            const term = String(new FormData(event.currentTarget).get("search")).trim();
+            const next = new URLSearchParams(searchParams);
+            if (term) next.set("search", term);
+            else next.delete("search");
+            next.delete("page");
+            setSearchParams(next);
+          }}>
+            <input key={search} type="search" name="search" defaultValue={search}
+              aria-label={t.plp.search} placeholder={t.plp.search}
+              className="min-w-0 flex-1 py-3 text-sm" />
+            <button aria-label={t.plp.searchAction} className="grid size-11 place-items-center hover:bg-surface">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+              </svg>
+            </button>
+          </form>
           <div
             aria-label={t.plp.orderBy}
-            className="mt-5 mb-8 flex items-center gap-5 overflow-x-auto border-y border-neutral-200 py-3 whitespace-nowrap"
+            className="mb-6 flex items-center gap-5 overflow-x-auto border-b border-neutral-200 py-3 whitespace-nowrap"
           >
             <span className="shrink-0 text-xs font-medium uppercase tracking-[0.12em] text-neutral-500">
               {t.plp.orderBy}
@@ -468,8 +480,8 @@ export default function ProductsListingPage() {
                     aria-pressed={isSelected}
                     className={
                       isSelected
-                        ? "shrink-0 text-sm font-medium text-[#20201e] underline decoration-[#20201e] underline-offset-8"
-                        : "shrink-0 text-sm text-neutral-500 transition hover:text-[#20201e]"
+                        ? "shrink-0 text-sm font-medium text-ink underline decoration-ink underline-offset-8"
+                        : "shrink-0 text-sm text-neutral-500 transition hover:text-ink"
                     }
                   >
                     {option.label}
@@ -481,12 +493,12 @@ export default function ProductsListingPage() {
 
           {isLoading && (
             <div
-              className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10"
+              className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 2xl:grid-cols-4 xl:gap-x-5 lg:gap-y-10"
               aria-label={t.common.loading}
             >
-              {Array.from({ length: 6 }, (_, index) => (
+              {Array.from({ length: PAGE_SIZE }, (_, index) => (
                 <div key={index}>
-                  <div className="aspect-square animate-pulse bg-neutral-100" />
+                  <div className="aspect-product animate-pulse bg-neutral-100" />
                   <div className="mt-3 h-4 w-2/3 animate-pulse bg-neutral-100" />
                   <div className="mt-2 h-3 w-1/3 animate-pulse bg-neutral-100" />
                 </div>
@@ -495,7 +507,7 @@ export default function ProductsListingPage() {
           )}
 
           {!isLoading && displayError && (
-            <div className="border border-red-200 bg-red-50 px-6 py-8">
+            <div role="alert" className="border border-red-200 bg-red-50 px-6 py-8">
               <h2 className="font-medium text-red-900">
                 {t.plp.unableToLoad}
               </h2>
@@ -530,7 +542,7 @@ export default function ProductsListingPage() {
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="mt-6 border border-[#20201e] px-6 py-2.5 text-sm font-medium text-[#20201e] transition hover:bg-[#20201e] hover:text-white"
+                  className="mt-6 border border-ink px-6 py-2.5 text-sm font-medium text-ink transition hover:bg-ink hover:text-white"
                 >
                   {t.plp.clearFilters}
                 </button>
@@ -540,7 +552,7 @@ export default function ProductsListingPage() {
 
           {!isLoading && !displayError && products.length > 0 && (
             <>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 2xl:grid-cols-4 xl:gap-x-5 lg:gap-y-10">
                 {products.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
@@ -560,11 +572,10 @@ export default function ProductsListingPage() {
 
       {/* Mobile Filter Drawer */}
       {isMobileFilterOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t.plp.filter}
-          className="fixed inset-0 z-40 flex lg:hidden"
+        <Dialog
+          onDismiss={() => setIsMobileFilterOpen(false)}
+          label={t.plp.filter}
+          className="fixed inset-0 z-40 flex bg-transparent"
         >
           <div
             aria-hidden="true"
@@ -574,14 +585,14 @@ export default function ProductsListingPage() {
 
           <div className="relative z-10 flex h-full w-full max-w-xs flex-col bg-white">
             <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
-              <h2 className="text-base font-medium tracking-tight text-[#20201e]">
+              <h2 className="text-base font-medium tracking-tight text-ink">
                 {t.plp.filter}
               </h2>
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(false)}
                 aria-label={t.plp.closeFilters}
-                className="px-2 py-1 text-xl leading-none text-neutral-500 hover:text-black"
+                className="size-11 text-xl leading-none text-neutral-500 hover:text-black"
               >
                 ×
               </button>
@@ -598,13 +609,13 @@ export default function ProductsListingPage() {
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(false)}
-                className="w-full bg-[#20201e] px-5 py-3 text-xs font-medium uppercase tracking-[0.12em] text-white transition hover:bg-neutral-800"
+                className="w-full bg-ink px-5 py-3 text-xs font-medium uppercase tracking-[0.12em] text-white transition hover:bg-neutral-800"
               >
-                {t.plp.showResults(totalItems)}
+                {isLoading ? t.common.loading : displayError ? t.common.close : t.plp.showResults(totalItems)}
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </section>
   );
