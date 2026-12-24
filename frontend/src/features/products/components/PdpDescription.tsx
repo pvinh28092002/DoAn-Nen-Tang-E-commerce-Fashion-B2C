@@ -208,7 +208,7 @@ export default function PdpDetail({ product }: PdpDetailProps) {
       <div className="min-w-0">
         <ProductImageGallery key={JSON.stringify(images)} images={images} productName={product.name} />
       </div>
-      <div className={`min-w-0 space-y-6 ${single ? "md:pt-5" : ""}`}>
+      <div className={`min-w-0 space-y-6 md:sticky md:top-36 md:max-h-[calc(100dvh-10rem)] md:self-start md:overflow-y-auto lg:top-24 lg:max-h-[calc(100dvh-7rem)] ${single ? "md:pt-5" : ""}`}>
         <div className="border-b border-line pb-5">
           <h1 className="font-display text-2xl font-semibold tracking-tight lg:text-3xl">{product.name}</h1>
           <p className="mt-2 text-lg tabular-nums" aria-live="polite">{displayPrice}</p>
