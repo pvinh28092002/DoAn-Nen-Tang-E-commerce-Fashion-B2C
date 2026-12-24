@@ -1,4 +1,5 @@
 export interface Category {
+  _count?: { products: number };
   id: string;
   name: string;
   slug: string;

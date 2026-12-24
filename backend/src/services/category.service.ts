@@ -3,8 +3,9 @@ import { AppError } from "../errors/app-error.js";
 import { CategoryCreateInput } from "../generated/prisma/models.js";
 
 //Read
-export async function getCategories() {
+export async function getCategories(withCounts: boolean) {
   return prisma.category.findMany({
+    include: withCounts ? { _count: { select: { products: true } } } : undefined,
     orderBy: {
       name: "asc",
     },

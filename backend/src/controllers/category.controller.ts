@@ -18,7 +18,7 @@ export async function handleGetCategories(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const categories = await getCategories();
+    const categories = await getCategories(req.user?.role === "ADMIN");
     res.status(200).json({
       success: true,
       data: categories,

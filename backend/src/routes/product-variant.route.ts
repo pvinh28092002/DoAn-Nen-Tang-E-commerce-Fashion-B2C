@@ -1,6 +1,7 @@
 // src/routes/product-variant.route.ts
 import { Router } from "express";
 import {
+  handleGetInventory,
   handleGetVariantById,
   handleGetVariantsBySku,
   handleCreateVariant,
@@ -16,6 +17,7 @@ router.use(authenticate);
 
 router.use(requireRole("ADMIN"));
 
+router.get("/admin/inventory", handleGetInventory);
 router.get("/admin/sku/:sku", handleGetVariantsBySku);
 router.post("/", handleCreateVariant);
 router.put("/:id", handleUpdateVariant);

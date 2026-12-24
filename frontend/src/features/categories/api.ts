@@ -13,8 +13,8 @@ export async function getCategoryTree(): Promise<CategoryTreeNode[]> {
   return response.data;
 }
 
-export async function getCategories(): Promise<Category[]> {
-  const response = await apiRequest<ApiResponse<Category[]>>("/categories");
+export async function getCategories(withCounts = false): Promise<Category[]> {
+  const response = await apiRequest<ApiResponse<Category[]>>(withCounts ? "/categories/admin/all" : "/categories");
   return response.data;
 }
 

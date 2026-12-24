@@ -1,4 +1,9 @@
 import z from "zod";
+import { adminProductsQuerySchema } from "./product.schema.js";
+
+export const inventoryQuerySchema = adminProductsQuerySchema.omit({ status: true }).extend({
+  stock: z.enum(["low", "out", "attention"]).optional(),
+});
 
 export const createProductVariantSchema = z.object({
   productId: z.string().trim().min(1),

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useLanguage } from "../../context/LanguageContext";
 import ProductCoverPicker from "../../features/products/components/ProductCoverPicker";
 import ProductInformationForm from "../../features/products/components/ProductInformationForm";
@@ -24,6 +24,7 @@ import type {
 export default function ProductEditPage() {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const back = "/admin/products" + useLocation().search;
   const { productId } = useParams<{ productId: string }>();
   const [product, setProduct] = useState<Product | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -156,7 +157,7 @@ export default function ProductEditPage() {
   if (displayError && !product) {
     return (
       <section className="space-y-4 p-6">
-        <Link to="/admin/products" className="text-sm underline">
+        <Link to={back} className="text-sm underline">
           {t.admin.products.backToProductsLink}
         </Link>
         <p
@@ -192,13 +193,7 @@ export default function ProductEditPage() {
   return (
     <section className="space-y-8">
       <header>
-        <Link
-          to="/admin/products"
-          className="text-sm text-gray-500 hover:text-black"
-        >
-          {t.admin.products.backToProducts}
-        </Link>
-        <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold">
               {t.admin.products.editTitle}
@@ -247,7 +242,7 @@ export default function ProductEditPage() {
             status: product.status,
           }}
           onSubmit={handleProductSave}
-          onCancel={() => navigate("/admin/products")}
+          onCancel={() => navigate(back)}
           isSubmitting={isSavingProduct}
           submitLabel={t.admin.products.saveProduct}
         />

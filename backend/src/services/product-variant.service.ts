@@ -1,3 +1,6 @@
+import type { z } from "zod";
+import type { Prisma } from "../generated/prisma/client.js";
+import type { inventoryQuerySchema } from "../schemas/product-variant.schema.js";
 import { prisma } from "../config/prisma.js";
 import { AppError } from "../errors/app-error.js";
 
@@ -23,7 +26,35 @@ type UpdateProductVariantData = {
   images?: string[];
 };
 
-//Read
+const lowStockLimit = 5;
+export const stockAttention = {
+  isActive: true, product: { status: "ACTIVE" }, stockQuantity: { lte: lowStockLimit },
+} as const;
+
+export async function getInventory({ page, pageSize, search, categoryId, stock }: z.infer<typeof inventoryQuerySchema>) {
+  const where: Prisma.ProductVariantWhereInput = {
+    ...(stock === "attention" && stockAttention),
+    ...(stock === "out" && { stockQuantity: 0 }),
+    ...(stock === "low" && { stockQuantity: { gt: 0, lte: lowStockLimit } }),
+    ...(categoryId && { AND: { product: { categoryId } } }),
+    ...(search && { OR: [
+      { sku: { contains: search, mode: "insensitive" } },
+      { product: { name: { contains: search, mode: "insensitive" } } },
+    ] }),
+  };
+  const [items, totalItems] = await prisma.$transaction([
+    prisma.productVariant.findMany({
+      where, orderBy: [{ stockQuantity: "asc" }, { sku: "asc" }],
+      skip: (page - 1) * pageSize, take: pageSize,
+      select: {
+        id: true, sku: true, color: true, size: true, stockQuantity: true, isActive: true, images: true,
+        product: { select: { id: true, name: true, coverImage: true, status: true } },
+      },
+    }),
+    prisma.productVariant.count({ where }),
+  ]);
+  return { items, page, pageSize, totalItems, totalPages: Math.ceil(totalItems / pageSize) };
+}
 
 export async function getVariantById(id: string) {
   const variant = await prisma.productVariant.findUnique({ where: { id, isActive: true, product: { status: "ACTIVE" } } });

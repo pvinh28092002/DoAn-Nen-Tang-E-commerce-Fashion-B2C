@@ -1,4 +1,5 @@
 import {
+  getInventory,
   getVariantById,
   getVariantBySku,
   createVariant,
@@ -6,9 +7,19 @@ import {
 } from "../services/product-variant.service.js";
 import { Request, Response, NextFunction } from "express";
 import {
+  inventoryQuerySchema,
   createProductVariantSchema,
   updateProductVariantSchema,
 } from "../schemas/product-variant.schema.js";
+
+export async function handleGetInventory(req: Request, res: Response) {
+  const query = inventoryQuerySchema.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ success: false, message: "Invalid inventory filters", errors: query.error.flatten().fieldErrors });
+    return;
+  }
+  res.json({ success: true, data: await getInventory(query.data) });
+}
 
 export async function handleGetVariantById(
   req: Request<{ id: string }>,

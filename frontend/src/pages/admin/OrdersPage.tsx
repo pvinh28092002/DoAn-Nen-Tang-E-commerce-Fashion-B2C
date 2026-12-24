@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { useListParams } from "../../features/admin/useListParams";
+import { orderFilters, orderStatuses, paymentStatuses } from "../../features/admin/views";
 import { useLanguage } from "../../context/LanguageContext";
 import {
   getAllOrdersAdmin,
@@ -8,56 +11,65 @@ import OrderTable from "../../features/orders/components/OrderTable";
 import OrderDetailModal from "../../features/orders/components/OrderDetailModal";
 import type {
   Order,
-  OrderStatus,
-  PaymentStatus,
   UpdateOrderStatusInput,
 } from "../../features/orders/types";
 import Pagination from "../../components/Pagination";
 
-const orderStatuses: OrderStatus[] = [
-  "PENDING",
-  "PROCESSING",
-  "SHIPPED",
-  "DELIVERED",
-  "CANCELLED",
-];
-
-const paymentStatuses: PaymentStatus[] = [
-  "PENDING",
-  "COMPLETED",
-  "FAILED",
-  "REFUNDED",
-];
-
 export default function OrdersPage() {
   const { t } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { params, page, pageSize, search, change } = useListParams();
+  const { status: orderStatus, paymentStatus, reconciliation } = orderFilters(params);
+  const [loaded, setLoaded] = useState<URLSearchParams>();
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState(() => new URLSearchParams(location.search).get("search") ?? "");
-  const [orderStatus, setOrderStatus] = useState<OrderStatus | "">("");
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | "">("");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [updated, setUpdated] = useState<Order>();
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ params: URLSearchParams; message: string; failed?: boolean }>();
+  const selected = location.hash.slice(1);
+  const selectedOrder = updated?.id === selected ? updated : loaded === params && orders.find(order => order.id === selected);
   const [totalItems, setTotalItems] = useState(0);
   const [refreshVersion, setRefreshVersion] = useState(0);
+
+  // Refresh after closing so a change that removes the last row cannot dismiss the dialog.
+  if (updated && updated.id !== selected) {
+    setUpdated(undefined);
+    setLoaded(undefined);
+    setRefreshVersion(v => v + 1);
+  }
 
   const handleUpdateStatus = async (
     id: string,
     input: UpdateOrderStatusInput,
   ): Promise<Order> => {
     const updated = await updateOrderStatusAdmin(id, input);
-    setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
-    setSelectedOrder(updated);
-    setRefreshVersion((version) => version + 1);
+    setUpdated(updated);
     return updated;
   };
+
+  async function advance(order: Order, status: "SHIPPED" | "DELIVERED") {
+    if (saving) return;
+    const ref = order.id.slice(-8).toUpperCase();
+    if (!window.confirm(t.admin.orders.advance(t.status.order[status], ref))) return;
+    setSaving(true);
+    setFeedback(undefined);
+    try {
+      await updateOrderStatusAdmin(order.id, { orderStatus: status });
+      setFeedback({ params, message: `#${ref} · ${t.admin.orders.statusUpdated}` });
+    } catch (err) {
+      setFeedback({ params, failed: true, message: err instanceof Error ? err.message : t.admin.orders.updateFailed });
+    } finally {
+      setLoaded(undefined);
+      setRefreshVersion(v => v + 1);
+      setSaving(false);
+    }
+  }
 
   useEffect(() => {
     let isCurrent = true;
     const timer = window.setTimeout(() => {
-      setIsLoading(true);
+      setLoaded(undefined);
       setError(null);
 
       getAllOrdersAdmin({
@@ -71,11 +83,8 @@ export default function OrdersPage() {
           if (isCurrent) {
             setTotalItems(result.totalItems);
             setOrders(result.items);
-            if (result.totalPages > 0 && page > result.totalPages) {
-              setPage(result.totalPages);
-            } else if (result.totalPages === 0 && page !== 1) {
-              setPage(1);
-            }
+            const last = Math.max(1, result.totalPages);
+            if (page > last) change("page", last, true);
           }
         })
         .catch((loadError: unknown) => {
@@ -86,27 +95,25 @@ export default function OrdersPage() {
           }
         })
         .finally(() => {
-          if (isCurrent) setIsLoading(false);
+          if (isCurrent) setLoaded(params);
         });
-    }, 300);
+    }, search ? 300 : 0);
 
     return () => {
       isCurrent = false;
       window.clearTimeout(timer);
     };
-  }, [page, pageSize, search, orderStatus, paymentStatus, refreshVersion]);
+  }, [page, pageSize, search, orderStatus, paymentStatus, refreshVersion, params, change]);
 
+  const title = reconciliation ? t.admin.layout.reconciliation : orderStatus ? t.status.order[orderStatus] : t.admin.layout.allOrders;
   const displayError =
     error === "__FALLBACK__" ? t.admin.orders.loadError : error;
 
   return (
     <section className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">{t.admin.orders.title}</h1>
-        <p className="mt-1 text-sm text-gray-500">{t.admin.orders.subtitle}</p>
-      </header>
+      <h1 className="text-2xl font-semibold">{title}</h1>
 
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className={`grid gap-3 ${reconciliation ? "sm:max-w-lg" : orderStatus ? "sm:grid-cols-2" : "md:grid-cols-3"}`}>
         <div>
           <label
             htmlFor="order-search"
@@ -118,15 +125,13 @@ export default function OrdersPage() {
             id="order-search"
             type="search"
             value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
+            maxLength={200}
+            onChange={event => change("search", event.target.value, true)}
             placeholder={t.admin.orders.searchPlaceholder}
             className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
           />
         </div>
-        <div>
+        {!orderStatus && <div>
           <label
             htmlFor="order-status-filter"
             className="mb-1 block text-sm font-medium text-gray-700"
@@ -135,11 +140,8 @@ export default function OrdersPage() {
           </label>
           <select
             id="order-status-filter"
-            value={orderStatus}
-            onChange={(event) => {
-              setOrderStatus(event.target.value as OrderStatus | "");
-              setPage(1);
-            }}
+            value=""
+            onChange={event => change("status", event.target.value)}
             className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
           >
             <option value="">{t.admin.orders.allStatuses}</option>
@@ -149,8 +151,8 @@ export default function OrdersPage() {
               </option>
             ))}
           </select>
-        </div>
-        <div>
+        </div>}
+        {!reconciliation && <div>
           <label
             htmlFor="payment-status-filter"
             className="mb-1 block text-sm font-medium text-gray-700"
@@ -159,11 +161,8 @@ export default function OrdersPage() {
           </label>
           <select
             id="payment-status-filter"
-            value={paymentStatus}
-            onChange={(event) => {
-              setPaymentStatus(event.target.value as PaymentStatus | "");
-              setPage(1);
-            }}
+            value={paymentStatus ?? ""}
+            onChange={event => change("paymentStatus", event.target.value)}
             className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
           >
             <option value="">{t.admin.orders.allPaymentStatuses}</option>
@@ -173,10 +172,11 @@ export default function OrdersPage() {
               </option>
             ))}
           </select>
-        </div>
+        </div>}
       </div>
 
-      {isLoading ? (
+      {feedback?.params === params && <p role={feedback.failed ? "alert" : "status"} className={feedback.failed ? "text-error" : "text-success"}>{feedback.message}</p>}
+      {loaded !== params ? (
         <p className="py-10 text-center text-sm text-gray-500" role="status">
           {t.admin.orders.loading}
         </p>
@@ -192,7 +192,8 @@ export default function OrdersPage() {
         <>
           <OrderTable
             orders={orders}
-            onView={setSelectedOrder}
+            onAdvance={advance}
+            saving={saving}
             emptyTitle={
               search || orderStatus || paymentStatus
                 ? t.admin.orders.emptyMatchingTitle
@@ -208,11 +209,8 @@ export default function OrdersPage() {
             page={page}
             pageSize={pageSize}
             totalItems={totalItems}
-            onPageChange={setPage}
-            onPageSizeChange={(nextPageSize) => {
-              setPageSize(nextPageSize);
-              setPage(1);
-            }}
+            onPageChange={value => change("page", value)}
+            onPageSizeChange={value => change("pageSize", value)}
           />
         </>
       )}
@@ -220,7 +218,11 @@ export default function OrdersPage() {
       {selectedOrder && (
         <OrderDetailModal
           order={selectedOrder}
-          onClose={() => setSelectedOrder(null)}
+          context={title}
+          onClose={() => {
+            if (location.state?.fromList) navigate(-1);
+            else navigate({ search: location.search }, { replace: true });
+          }}
           onUpdateStatus={handleUpdateStatus}
         />
       )}

@@ -19,6 +19,7 @@ router.get("/:id", handleGetCategoryById);
 router.use(authenticate);
 router.use(requireRole("ADMIN"));
 
+router.get("/admin/all", handleGetCategories);
 router.post("/", handleCreateCategory);
 router.put("/:id", handleUpdateCategory);
 router.delete("/:id", handleDeleteCategory);

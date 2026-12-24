@@ -106,6 +106,13 @@ main { overflow-wrap: anywhere; }
   outline-offset: 1px;
 }
 
+html:has(.admin-content), body:has(.admin-content) { min-width: 0; }
+.admin-content .admin-table { max-height: 66dvh; overflow: auto; border: 1px solid var(--color-line); border-radius: var(--radius-control); }
+.admin-content .admin-table thead { position: sticky; top: 0; z-index: 1; background: #f8f9f7; color: var(--color-secondary); }
+.admin-content .admin-table :is(td, th) { padding: .65rem .85rem; }
+.admin-content .admin-table th { white-space: nowrap; }
+.admin-content button.bg-black { background: var(--color-brand); }
+.admin-content button.bg-black:enabled:hover { background: var(--color-ink); }
 .admin-content table .rounded-full { border-radius: var(--radius-control); }
 .admin-content { font-variant-numeric: tabular-nums; }
 .admin-content :is(.rounded-xl, .rounded-2xl, .rounded-lg) { border-radius: var(--radius-control); }

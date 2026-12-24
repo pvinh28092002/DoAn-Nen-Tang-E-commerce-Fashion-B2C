@@ -2,33 +2,38 @@ import Dialog from "../../../components/Dialog";
 import { useState } from "react";
 import { useLanguage } from "../../../context/LanguageContext";
 import type { Order, UpdateOrderStatusInput } from "../types";
+import OrderBadge from "./OrderBadge";
+import { orderStatuses } from "../../admin/views";
 import { adminActions } from "../status-rules";
 import { formatPrice } from "../../../lib/format-price";
 
 interface OrderDetailModalProps {
   order: Order;
+  context: string;
   onClose: () => void;
   onUpdateStatus: (id: string, input: UpdateOrderStatusInput) => Promise<Order>;
 }
 
 export default function OrderDetailModal({
   order,
+  context,
   onClose,
   onUpdateStatus,
 }: OrderDetailModalProps) {
-  const { t, lang } = useLanguage();
+  const { t, dateLocale } = useLanguage();
+  const labels = t.admin.orders;
+  const ref = order.id.slice(-8).toUpperCase();
   const [isSaving, setIsSaving] = useState(false);
-  const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function saveStatus(input: UpdateOrderStatusInput) {
-    const vi = lang === "vi";
-    if (input.paymentStatus === "REFUNDED") {
-      if (!window.confirm(vi ? "Đã hoàn tiền thực tế? Thao tác này chỉ ghi nhận kết quả." : "Has the refund been issued? This only records it.")) return;
-      input.refundConfirmed = true;
-    } else if (input.paymentStatus && !window.confirm(vi ? "Đã thu đủ tiền COD?" : "Full COD amount received?")) return;
-    if (input.orderStatus === "CANCELLED" && !window.confirm(vi ? "Hủy đơn và hoàn kho?" : "Cancel and restore stock?")) return;
+    const message = input.paymentStatus === "REFUNDED" ? labels.confirmRefund
+      : input.paymentStatus ? labels.confirmCOD
+      : input.orderStatus === "CANCELLED" ? labels.confirmCancel
+      : labels.advance(t.status.order[input.orderStatus!], ref);
+    if (!window.confirm(message)) return;
+    if (input.paymentStatus === "REFUNDED") input.refundConfirmed = true;
     setIsSaving(true);
     setError(null);
     setNotice(null);
@@ -55,15 +60,16 @@ export default function OrderDetailModal({
       className="fixed inset-0 flex items-center justify-center bg-black/50 p-3 sm:p-5"
     >
       <section
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-panel sm:p-6"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-panel sm:p-6"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
+            <p className="mb-2 text-sm text-muted">{labels.title} / {context} / #{ref}</p>
             <h2 id="order-detail-title" className="text-xl font-semibold">
               {t.admin.orders.detailTitle}
             </h2>
             <p className="mt-1 break-all text-sm text-gray-500">
-              {t.admin.orders.orderIdLabel}: {order.id}
+              {t.admin.orders.orderIdLabel}: {order.id} · {new Date(order.createdAt).toLocaleString(dateLocale)}
             </p>
           </div>
           <button
@@ -77,7 +83,20 @@ export default function OrderDetailModal({
           </button>
         </div>
 
-        <dl className="mt-6 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+        <section aria-label={labels.orderStatus} className="mt-5">
+          {order.status === "CANCELLED" ? <OrderBadge status="CANCELLED" /> : (
+            <ol className="grid grid-cols-4 gap-1 text-center text-xs sm:text-sm">
+              {orderStatuses.filter(status => status !== "CANCELLED").map((status, index) => (
+                <li key={status} aria-current={status === order.status ? "step" : undefined}
+                  className={`border-t-4 pt-2 aria-[current=step]:font-bold ${index <= orderStatuses.indexOf(order.status) ? "border-brand text-brand" : "border-line text-muted"}`}>
+                  {t.status.order[status]}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <dl className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-gray-500">{t.admin.orders.customer}</dt>
             <dd className="mt-1 font-medium">{order.recipient}</dd>
@@ -94,116 +113,41 @@ export default function OrderDetailModal({
                 .join(", ")}
             </dd>
           </div>
-          <div>
-            <dt className="text-gray-500">{t.admin.orders.orderStatus}</dt>
-            <dd className="mt-1 font-medium">{t.status.order[order.status]}</dd>
-          </div>
-          <div>
-            <dt className="text-gray-500">{t.admin.orders.payment}</dt>
-            <dd className="mt-1 font-medium">
-              {order.payment
-                ? `${t.status.paymentMethod[order.payment.method]} · ${t.status.payment[order.paymentStatus]}`
-                : t.admin.orders.paymentUnavailable}
-            </dd>
-          </div>
         </dl>
 
-        <section
-          aria-labelledby="order-status-title"
-          className="mt-6 space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => setIsEditingStatus((editing) => !editing)}
-              disabled={isSaving || (!availableOrderStatuses.length && !availablePaymentStatuses.length)}
-              className="w-full rounded-md border border-gray-300 bg-black px-3 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isEditingStatus
-                ? t.admin.orders.done
-                : t.admin.orders.updateStatus}
-            </button>
-          </div>
-
-          {isEditingStatus && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-sm">
-                <span className="mb-1 block text-gray-600">
-                  {t.admin.orders.orderStatus}
-                </span>
-                <select
-                  value={order.status}
-                  onChange={(event) =>
-                    void saveStatus({
-                      orderStatus: event.target.value as NonNullable<
-                        UpdateOrderStatusInput["orderStatus"]
-                      >,
-                    })
-                  }
-                  disabled={isSaving || availableOrderStatuses.length === 0}
-                  className="w-full rounded-md border border-gray-300 bg-white p-2 text-gray-900 disabled:bg-gray-100"
-                >
-                  <option value={order.status}>
-                    {t.status.order[order.status]}
-                  </option>
-                  {availableOrderStatuses.map((status) => (
-                    <option key={status} value={status}>
-                      {t.status.order[status]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {order.payment ? (
-                <label className="text-sm">
-                  <span className="mb-1 block text-gray-600">
-                    {t.admin.orders.paymentStatus}
-                  </span>
-                  <select
-                    value={order.paymentStatus}
-                    onChange={(event) =>
-                      void saveStatus({
-                        paymentStatus: event.target
-                          .value as Order["paymentStatus"],
-                      })
-                    }
-                    disabled={isSaving || availablePaymentStatuses.length === 0}
-                    className="w-full rounded-md border border-gray-300 bg-white p-2 text-gray-900 disabled:bg-gray-100"
-                  >
-                    <option value={order.paymentStatus}>
-                      {t.status.payment[order.paymentStatus]}
-                    </option>
-                    {availablePaymentStatuses.map((status) => (
-                      <option key={status} value={status}>
-                        {t.status.payment[status]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : (
-                <p className="self-center text-sm text-gray-500">
-                  {t.admin.orders.noPaymentRecord}
-                </p>
-              )}
+        <section className="mt-5 space-y-2 rounded-md bg-surface p-3 text-sm">
+          <h3 className="font-semibold">{labels.payment}</h3>
+          {order.payment ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {t.status.paymentMethod[order.payment.method]}
+              <OrderBadge payment={order.paymentStatus} />
+              <strong className="ml-auto">{formatPrice(order.totalAmount)}</strong>
             </div>
-          )}
+          ) : <p>{labels.noPaymentRecord}</p>}
+          {order.payment && order.payment.status !== order.paymentStatus && <p role="alert" className="text-error">{labels.inconsistent}</p>}
+          {order.status === "CANCELLED" && order.paymentStatus === "COMPLETED" && <p role="alert" className="text-warning">{labels.reconcile}</p>}
+          {order.status === "PENDING" && order.payment?.method === "BANK_TRANSFER" && order.paymentStatus === "PENDING" && <p>{labels.waiting}</p>}
+          {availablePaymentStatuses.map(paymentStatus => (
+            <button key={paymentStatus} type="button" disabled={isSaving}
+              onClick={() => void saveStatus({ paymentStatus })}
+              className="rounded-md border border-line bg-white px-3 py-2 font-medium text-brand hover:border-brand">
+              {paymentStatus === "REFUNDED" ? labels.refund : labels.collect}
+            </button>
+          ))}
+        </section>
 
-          {order.status === "CANCELLED" && order.paymentStatus === "COMPLETED" && (
-            <p role="alert" className="text-amber-800">{lang === "vi" ? "Đã thu tiền sau khi hủy. Cần đối soát." : "Paid on a cancelled order. Reconcile payment."}</p>
-          )}
-          {order.status === "CANCELLED" && !availablePaymentStatuses.length && (
-            <p className="text-sm text-gray-500">
-              {t.admin.orders.cancelledNoChange}
-            </p>
-          )}
-          {isEditingStatus &&
-            order.status !== "CANCELLED" &&
-            availableOrderStatuses.length === 0 &&
-            availablePaymentStatuses.length === 0 && (
-              <p className="text-sm text-gray-500">
-                {t.admin.orders.noFurtherChanges}
-              </p>
-            )}
+        <section aria-label={t.common.actions} className="mt-4 space-y-2">
+          <div className="flex flex-wrap items-center gap-3 text-sm font-medium">
+            {availableOrderStatuses.map(orderStatus => (
+              <button type="button" key={orderStatus} disabled={isSaving}
+                onClick={() => void saveStatus({ orderStatus })}
+                className={`rounded-md px-4 py-2 ${orderStatus === "CANCELLED" ? "border border-red-200 text-error" : "bg-brand text-white hover:bg-ink"}`}>
+                {orderStatus === "PENDING" ? t.status.order[orderStatus] : labels[orderStatus]}
+              </button>
+            ))}
+          </div>
+          {!availableOrderStatuses.length && !availablePaymentStatuses.length &&
+            <p className="text-sm text-muted">{order.status === "CANCELLED" ? labels.cancelledNoChange : labels.noFurtherChanges}</p>}
           {error && (
             <p role="alert" className="text-sm text-red-700">
               {error}
@@ -222,7 +166,7 @@ export default function OrderDetailModal({
               {t.admin.orders.itemsHeading}
             </h3>
             <span className="text-sm text-gray-500">
-              {t.common.itemsCount(order.items.length)}
+              {t.common.itemsCount(order.items.reduce((count, item) => count + item.quantity, 0))}
             </span>
           </div>
 
@@ -292,7 +236,7 @@ export default function OrderDetailModal({
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
+            className="rounded-md border border-line px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
           >
             {isSaving ? t.common.saving : t.admin.orders.close}
           </button>

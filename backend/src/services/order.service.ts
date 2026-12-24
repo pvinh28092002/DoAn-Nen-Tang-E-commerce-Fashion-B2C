@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 import { Prisma } from "../generated/prisma/client.js";
 import { closeUnpaidLinks, lockOrder } from "./payment.service.js";
+import { stockAttention } from "./product-variant.service.js";
 import { activeVariantImages } from "./cart.service.js";
 
 type CheckoutData = z.infer<typeof checkoutSchema>;
@@ -414,7 +415,7 @@ export async function dashboard(range: "7" | "30" | "all") {
     JOIN "Payment" p ON p."orderId" = o.id
     WHERE o.status <> 'CANCELLED' AND o."paymentStatus" = 'COMPLETED' AND p.status = 'COMPLETED'
     ${since ? Prisma.sql`AND o."createdAt" >= ${since}::timestamp` : Prisma.empty}`;
-  const [statuses, customers, products, recent, lowStock, alerts, alertCount, trend, best] =
+  const [statuses, customers, products, recent, lowStock, alerts, alertCount, work, stockCount, trend, best] =
     await prisma.$transaction([
       prisma.order.groupBy({ by: ["status"], where, _count: true }),
       prisma.user.count({ where: { role: "CUSTOMER" } }),
@@ -422,13 +423,17 @@ export async function dashboard(range: "7" | "30" | "all") {
       prisma.order.findMany({ where, orderBy: { createdAt: "desc" }, take: 6,
         select: { id: true, status: true, totalAmount: true, createdAt: true } }),
       prisma.productVariant.findMany({
-        where: { isActive: true, product: { status: "ACTIVE" }, stockQuantity: { lte: 5 } },
+        where: stockAttention,
         orderBy: { stockQuantity: "asc" }, take: 8,
         select: { productId: true, sku: true, stockQuantity: true },
       }),
       prisma.order.findMany({ where: reconciliation, orderBy: { updatedAt: "desc" }, take: 8,
         select: { id: true, totalAmount: true } }),
       prisma.order.count({ where: reconciliation }),
+      prisma.order.groupBy({
+        by: ["status"], where: { status: { in: ["PENDING", "PROCESSING"] } }, _count: true,
+      }),
+      prisma.productVariant.count({ where: stockAttention }),
       prisma.$queryRaw<{ period: string; sales: string }[]>`
         SELECT to_char(o."createdAt" + interval '7 hours', ${range === "all" ? "YYYY-MM" : "YYYY-MM-DD"}) AS period,
                SUM(o."totalAmount")::text AS sales
@@ -443,5 +448,7 @@ export async function dashboard(range: "7" | "30" | "all") {
 
   const orders = statuses.reduce((sum, row) => sum + row._count, 0);
   const sales = trend.reduce((sum, row) => sum.plus(row.sales), new Prisma.Decimal(0));
-  return { orders, sales, customers, products, statuses, recent, lowStock, alerts, alertCount, trend, best };
+  const pending = work.find(row => row.status === "PENDING")?._count ?? 0;
+  const processing = work.find(row => row.status === "PROCESSING")?._count ?? 0;
+  return { orders, sales, customers, products, statuses, recent, lowStock, alerts, alertCount, pending, processing, stockCount, trend, best };
 }

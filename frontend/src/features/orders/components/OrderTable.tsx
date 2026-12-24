@@ -1,36 +1,28 @@
 import { useLanguage } from "../../../context/LanguageContext";
-import type { Order, OrderStatus, PaymentStatus } from "../types";
+import { Link, useLocation } from "react-router";
+import OrderBadge from "./OrderBadge";
+import { adminActions } from "../status-rules";
+import type { Order } from "../types";
 import { formatPrice } from "../../../lib/format-price";
 
 interface OrderTableProps {
   orders: Order[];
-  onView: (order: Order) => void;
+  onAdvance: (order: Order, status: "SHIPPED" | "DELIVERED") => void;
+  saving: boolean;
   emptyTitle?: string;
   emptyMessage?: string;
 }
 
-const orderStatusStyles: Record<OrderStatus, string> = {
-  PENDING: "bg-amber-100 text-amber-800",
-  PROCESSING: "bg-blue-100 text-blue-800",
-  SHIPPED: "bg-violet-100 text-violet-800",
-  DELIVERED: "bg-green-100 text-green-800",
-  CANCELLED: "bg-gray-100 text-gray-700",
-};
-
-const paymentStatusStyles: Record<PaymentStatus, string> = {
-  PENDING: "bg-amber-100 text-amber-800",
-  COMPLETED: "bg-green-100 text-green-800",
-  FAILED: "bg-red-100 text-red-800",
-  REFUNDED: "bg-gray-100 text-gray-700",
-};
-
 export default function OrderTable({
   orders,
-  onView,
+  onAdvance,
+  saving,
   emptyTitle,
   emptyMessage,
 }: OrderTableProps) {
   const { t, dateLocale } = useLanguage();
+
+  const { search } = useLocation();
 
   function formatDate(value: string) {
     const date = new Date(value);
@@ -56,9 +48,9 @@ export default function OrderTable({
   }
 
   return (
-    <div className="relative overflow-x-auto rounded-lg border border-gray-200 bg-white">
-      <table className="w-full min-w-[900px] text-left text-sm">
-        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+    <div className="admin-table">
+      <table className="w-full min-w-[56rem] text-left text-sm">
+        <thead className="bg-gray-50 text-sm">
           <tr>
             <th scope="col" className="px-4 py-3">
               {t.admin.orders.colOrder}
@@ -69,7 +61,7 @@ export default function OrderTable({
             <th scope="col" className="px-4 py-3">
               {t.admin.orders.colItems}
             </th>
-            <th scope="col" className="px-4 py-3">
+            <th scope="col" className="text-right">
               {t.admin.orders.colTotal}
             </th>
             <th scope="col" className="px-4 py-3">
@@ -79,61 +71,52 @@ export default function OrderTable({
               {t.admin.orders.colStatus}
             </th>
             <th scope="col" className="px-4 py-3">
-              <span className="sr-only">{t.common.actions}</span>
+              <span className="block text-right">{t.common.actions}</span>
             </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200">
-          {orders.map((order) => (
-            <tr key={order.id} className="align-top hover:bg-gray-50">
-              <th scope="row" className="px-4 py-4 font-medium text-gray-900">
-                <span className="block" title={order.id}>
-                  #{order.id.slice(-8).toUpperCase()}
-                </span>
-                <span className="mt-1 block font-normal text-gray-500">
-                  {formatDate(order.createdAt)}
-                </span>
-              </th>
-              <td className="px-4 py-4">
-                <span className="block font-medium text-gray-900">
-                  {order.recipient}
-                </span>
-                <span className="mt-1 block text-gray-500">{order.phone}</span>
-              </td>
-              <td className="px-4 py-4">{order.items.length}</td>
-              <td className="whitespace-nowrap px-4 py-4 font-medium">
-                {formatPrice(order.totalAmount)}
-              </td>
-              <td className="px-4 py-4">
-                <span className="block">
-                  {order.payment
-                    ? t.status.paymentMethod[order.payment.method]
-                    : t.admin.orders.unknownMethod}
-                </span>
-                <span
-                  className={`mt-1 inline-flex rounded-full px-2 py-1 text-xs font-medium ${paymentStatusStyles[order.paymentStatus]}`}
-                >
-                  {t.status.payment[order.paymentStatus]}
-                </span>
-              </td>
-              <td className="px-4 py-4">
-                <span
-                  className={`inline-flex rounded-full px-2 py-1 text-xs font-medium ${orderStatusStyles[order.status]}`}
-                >
-                  {t.status.order[order.status]}
-                </span>
-              </td>
-              <td className="px-4 py-4 text-right">
-                <button
-                  type="button"
-                  onClick={() => onView(order)}
-                  className="min-h-10 font-medium text-brand underline underline-offset-4 hover:text-ink"
-                >
-                  {t.admin.orders.viewDetails}
-                </button>
-              </td>
-            </tr>
-          ))}
+          {orders.map(order => {
+            const next = adminActions(order).orders.find(s => s === "SHIPPED" || s === "DELIVERED");
+            const detail = { search, hash: order.id };
+            const reviewPayment = (order.status === "CANCELLED" && order.paymentStatus === "COMPLETED") ||
+              (order.status === "PENDING" && order.payment?.method === "BANK_TRANSFER" && order.paymentStatus !== "COMPLETED");
+            return (
+              <tr key={order.id}>
+                <th scope="row" className="font-medium">
+                  <Link to={detail} state={{ fromList: true }} title={order.id} className="text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand">
+                    #{order.id.slice(-8).toUpperCase()}
+                  </Link>
+                  <span className="mt-1 block text-xs font-normal text-muted">{formatDate(order.createdAt)}</span>
+                </th>
+                <td>
+                  <span className="block font-medium">{order.recipient}</span>
+                  <span className="mt-1 block text-xs text-muted">{order.phone}</span>
+                </td>
+                <td>{order.items.reduce((count, item) => count + item.quantity, 0)}</td>
+                <td className="whitespace-nowrap text-right font-medium">{formatPrice(order.totalAmount)}</td>
+                <td>
+                  <span className="mb-1 block text-xs text-muted">
+                    {order.payment ? order.payment.method === "COD" ? "COD" : t.status.paymentMethod.BANK_TRANSFER : t.admin.orders.unknownMethod}
+                  </span>
+                  <OrderBadge payment={order.paymentStatus} />
+                </td>
+                <td><OrderBadge status={order.status} /></td>
+                <td className="whitespace-nowrap text-right font-medium text-brand">
+                  {next ? (
+                    <button type="button" disabled={saving} onClick={() => onAdvance(order, next)}
+                      className="rounded-md border border-line px-3 py-2 hover:bg-brand hover:text-white">
+                      {t.admin.orders[next]}
+                    </button>
+                  ) : (
+                    <Link to={detail} state={{ fromList: true }} className="inline-block py-2 hover:underline">
+                      {reviewPayment ? t.admin.orders.reviewPayment : order.status === "PENDING" ? t.admin.orders.review : t.admin.orders.viewDetails}
+                    </Link>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

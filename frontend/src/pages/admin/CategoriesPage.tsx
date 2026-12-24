@@ -10,6 +10,7 @@ import {
   updateCategory,
 } from "../../features/categories/api";
 import type { Category, CategoryInput } from "../../features/categories/types";
+import { categoryRows } from "../../features/categories/utils";
 import CategoryTable from "../../features/categories/components/CategoryTable";
 import CategoryForm from "../../features/categories/components/CategoryForm";
 import Pagination from "../../components/Pagination";
@@ -20,6 +21,7 @@ export default function CategoriesPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -31,7 +33,7 @@ export default function CategoriesPage() {
   );
 
   const query = search.trim().toLocaleLowerCase();
-  const filteredCategories = categories.filter((category) => {
+  const filteredCategories = categoryRows(categories).filter((category) => {
     return (
       category.name.toLocaleLowerCase().includes(query) ||
       category.slug.toLocaleLowerCase().includes(query)
@@ -51,7 +53,7 @@ export default function CategoriesPage() {
       try {
         setLoading(true);
         setError(null);
-        const data = await getCategories();
+        const data = await getCategories(true);
         if (isActive) {
           setCategories(data);
         }
@@ -93,12 +95,14 @@ export default function CategoriesPage() {
   const handleSubmit = async (data: CategoryInput) => {
     try {
       setSubmitting(true);
+      setNotice("");
       if (selectedCategory) {
         await updateCategory(selectedCategory.id, data);
       } else {
         await createCategory(data);
       }
 
+      setNotice(t.admin.categories.saved);
       setIsFormOpen(false);
       setSelectedCategory(null);
 
@@ -117,10 +121,15 @@ export default function CategoriesPage() {
 
     try {
       setError(null);
+      setNotice("");
+      setSubmitting(true);
       await deleteCategory(category.id);
+      setNotice(t.admin.categories.deleted);
       setRefreshKey((count) => count + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.admin.categories.deleteError);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -141,6 +150,7 @@ export default function CategoriesPage() {
 
         <button
           type="button"
+          disabled={submitting || loading}
           onClick={handleCreate}
           className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
         >
@@ -148,9 +158,11 @@ export default function CategoriesPage() {
         </button>
       </div>
 
+      {notice && <p role="status" className="mb-4 text-sm text-success">{notice}</p>}
       {displayError && (
-        <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {displayError}
+        <div role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {displayError}{" "}
+          <button className="underline" onClick={() => setRefreshKey(v => v + 1)}>{t.common.tryAgain}</button>
         </div>
       )}
 
@@ -178,7 +190,7 @@ export default function CategoriesPage() {
         <div className="rounded-lg border border-gray-200 bg-white p-8 text-center text-gray-500">
           {t.admin.categories.loading}
         </div>
-      ) : filteredCategories.length === 0 ? (
+      ) : displayError && !categories.length ? null : filteredCategories.length === 0 ? (
         <div className="rounded-lg border border-gray-200 bg-white p-8 text-center">
           <p className="text-gray-600">
             {categories.length === 0
@@ -189,6 +201,7 @@ export default function CategoriesPage() {
       ) : (
         <div className="space-y-4">
           <CategoryTable
+            submitting={submitting}
             categories={visibleCategories}
             parentCategories={categories}
             onEdit={handleEdit}

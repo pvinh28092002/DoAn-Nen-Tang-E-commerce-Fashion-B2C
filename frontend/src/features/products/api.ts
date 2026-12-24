@@ -2,6 +2,7 @@ import { apiRequest } from "../../lib/api-client";
 import type {
   ApiResponse,
   AdminProductsQuery,
+  InventoryItem,
   CreateProductInput,
   CreateProductVariantInput,
   Product,
@@ -44,15 +45,28 @@ export async function getActiveProducts(
   return response.data;
 }
 
-export async function getAllProductsAdmin(
-  query: AdminProductsQuery,
-): Promise<PaginatedProducts> {
+function adminParams(query: AdminProductsQuery) {
   const params = new URLSearchParams({
     page: String(query.page),
     pageSize: String(query.pageSize),
   });
   if (query.search?.trim()) params.set("search", query.search.trim());
   if (query.categoryId) params.set("categoryId", query.categoryId);
+  return params;
+}
+
+export async function getInventory(query: Omit<AdminProductsQuery, "status"> & { stock: string }) {
+  const params = adminParams(query);
+  if (query.stock) params.set("stock", query.stock);
+  const response = await apiRequest<ApiResponse<{ items: InventoryItem[]; totalItems: number; totalPages: number }>>(
+    `/product-variants/admin/inventory?${params}`,
+  );
+  if (!response.success) throw new Error("Failed to fetch inventory");
+  return response.data;
+}
+
+export async function getAllProductsAdmin(query: AdminProductsQuery): Promise<PaginatedProducts> {
+  const params = adminParams(query);
   if (query.status) params.set("status", query.status);
 
   const response = await apiRequest<ApiResponse<PaginatedProducts>>(

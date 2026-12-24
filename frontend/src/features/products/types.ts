@@ -32,6 +32,10 @@ export interface AdminProductsQuery {
   status?: ProductStatus;
 }
 
+export type InventoryItem = Pick<ProductVariant, "id" | "sku" | "color" | "size" | "stockQuantity" | "isActive" | "images"> & {
+  product: Pick<Product, "id" | "name" | "coverImage" | "status">;
+};
+
 export interface PaginatedProducts {
   items: Product[];
   page: number;
