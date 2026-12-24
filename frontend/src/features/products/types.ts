@@ -61,6 +61,7 @@ export interface Product {
   name: string;
   slug: string;
   description: string | null;
+  coverImage: string | null;
   status: ProductStatus;
   createdAt: string;
   updatedAt: string;
@@ -77,7 +78,7 @@ export interface CreateProductInput {
 }
 
 /** Payload accepted by PUT /products/:id. */
-export type UpdateProductInput = Partial<CreateProductInput>;
+export type UpdateProductInput = Partial<CreateProductInput> & { coverImage?: string | null };
 
 /** API accepts `stock`; responses expose the database field `stockQuantity`. */
 export interface CreateProductVariantInput {

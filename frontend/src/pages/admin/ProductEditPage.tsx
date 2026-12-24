@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useLanguage } from "../../context/LanguageContext";
+import ProductCoverPicker from "../../features/products/components/ProductCoverPicker";
 import ProductInformationForm from "../../features/products/components/ProductInformationForm";
 import ProductVariantEditor from "../../features/products/components/ProductVariantEditor";
 import ProductVariantForm, {
@@ -15,7 +16,7 @@ import {
 import { getCategories } from "../../features/categories/api";
 import type { Category } from "../../features/categories/types";
 import type {
-  CreateProductInput,
+  UpdateProductInput,
   Product,
   UpdateProductVariantInput,
 } from "../../features/products/types";
@@ -75,7 +76,7 @@ export default function ProductEditPage() {
     };
   }, [productId]);
 
-  async function handleProductSave(input: CreateProductInput) {
+  async function handleProductSave(input: UpdateProductInput) {
     if (!product) return;
     setError(null);
     setNotice(null);
@@ -261,6 +262,13 @@ export default function ProductEditPage() {
             {t.admin.products.variantsAndStockSubtitle}
           </p>
         </div>
+
+        <ProductCoverPicker
+          variants={product.variants.filter(variant => variant.isActive)}
+          value={product.coverImage}
+          onChange={coverImage => void handleProductSave({ coverImage })}
+          disabled={isSavingProduct}
+        />
 
         {product.variants.length === 0 ? (
           <p className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-sm text-gray-500">

@@ -64,6 +64,7 @@ model Product {
   name        String
   slug        String        @unique
   description String?
+  coverImage  String?
   status      ProductStatus @default(ACTIVE)
 
   variants ProductVariant[]

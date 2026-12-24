@@ -1,7 +1,19 @@
 // node --experimental-strip-types --test product-images.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getProductImages, getProductPrice, productImageUrl } from "./src/features/products/utils.ts";
+import { getProductThumbnail, getProductImages, getProductPrice, productImageUrl } from "./src/features/products/utils.ts";
+
+test("Listing cover is independent of variant order and falls back to active photos", () => {
+  const red = { isActive: true, images: ["front", "back"] };
+  const blue = { isActive: true, images: ["side", "detail"] };
+  const product = { variants: [red, blue], coverImage: "detail" };
+  assert.equal(getProductThumbnail(product), "detail");
+  assert.deepEqual(getProductImages(product.variants, blue), ["side", "detail", "front", "back"]);
+  blue.isActive = false;
+  assert.equal(getProductThumbnail(product), "front");
+  red.images = [];
+  assert.equal(getProductThumbnail(product), null);
+});
 
 test("Selected photos lead, with stable unique gallery entries", () => {
   const red = { images: [" red ", "", "red"] };

@@ -18,12 +18,18 @@ type CreateProductData = {
   status?: ProductStatus;
 };
 type UpdateProductData = {
+  coverImage?: string | null;
   categoryId?: string;
   name?: string;
   slug?: string;
   description?: string;
   status?: ProductStatus;
 };
+
+const activeVariants = {
+  where: { isActive: true },
+  orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+} satisfies Prisma.Product$variantsArgs;
 
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL"];
 
@@ -235,7 +241,7 @@ export async function getActiveProducts(query: StoreProductsQuery) {
       orderedIds.length > 0
         ? await prisma.product.findMany({
             where: { id: { in: orderedIds } },
-            include: { variants: { where: { isActive: true } } },
+            include: { variants: activeVariants },
           })
         : [];
 
@@ -268,7 +274,7 @@ export async function getActiveProducts(query: StoreProductsQuery) {
         orderBy,
         skip,
         take: pageSize,
-        include: { variants: { where: { isActive: true } } },
+        include: { variants: activeVariants },
       }),
       prisma.product.count({ where }),
     ]),
@@ -330,7 +336,7 @@ export async function getProductById(id: string) {
 export async function getActiveProductById(id: string) {
   const product = await prisma.product.findFirst({
     where: { id, status: "ACTIVE" },
-    include: { variants: { where: { isActive: true } } },
+    include: { variants: activeVariants },
   });
   if (!product) {
     throw new AppError(404, "Product not found");
@@ -347,6 +353,7 @@ export async function getVariantsByProductId(id: string) {
   }
   return prisma.productVariant.findMany({
     where: { productId: id, isActive: true },
+    orderBy: activeVariants.orderBy,
   });
 }
 //Create

@@ -9,6 +9,7 @@ import {
   updateProduct,
 } from "../api";
 import type { CreateProductInput, ProductVariant } from "../types";
+import ProductCoverPicker from "./ProductCoverPicker";
 import ProductInformationForm from "./ProductInformationForm";
 import ProductVariantsStep, {
   type ProductVariantDraft,
@@ -47,6 +48,7 @@ export default function ProductCreationModal({
     null,
   );
   const [variants, setVariants] = useState<ProductVariantDraft[]>([]);
+  const [cover, setCover] = useState<string | null>(null);
   const [savedVariantIds, setSavedVariantIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -134,6 +136,9 @@ export default function ProductCreationModal({
         setSavedVariantIds(new Set(savedIds));
       }
 
+      if (cover && drafts.some(variant => variant.images.includes(cover))) {
+        await updateProduct(productId, { coverImage: cover });
+      }
       onClose(true);
     } catch (submitError) {
       setError(
@@ -217,6 +222,12 @@ export default function ProductCreationModal({
         </div>
 
         <div hidden={step !== 2}>
+          <ProductCoverPicker
+            variants={variants}
+            value={cover}
+            onChange={setCover}
+            disabled={isSubmitting}
+          />
           <ProductVariantsStep
             onChange={setVariants}
             onBack={() => {

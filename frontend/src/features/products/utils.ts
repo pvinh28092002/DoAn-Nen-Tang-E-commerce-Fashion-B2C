@@ -1,12 +1,10 @@
 import type { Product, ProductVariant } from "./types";
 
 export function getProductThumbnail(product: Product): string | null {
-  return (
-    product.variants
-      .filter(variant => variant.isActive)
-      .flatMap((variant) => variant.images)
-      .find((url) => url.trim().length > 0) ?? null
-  );
+  const images = getProductImages(product.variants.filter(variant => variant.isActive));
+  return product.coverImage && images.includes(product.coverImage)
+    ? product.coverImage
+    : images[0] ?? null;
 }
 
 type VariantImages = Pick<ProductVariant, "images">;

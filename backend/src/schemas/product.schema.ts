@@ -55,6 +55,7 @@ export const createProductSchema = z.object({
 });
 
 export const updateProductSchema = z.object({
+  coverImage: z.string().url().nullable().optional(),
   categoryId: z.string().trim().min(1).optional(),
   name: z.string().trim().min(1).optional(),
   slug: z.string().trim().min(1).optional(),

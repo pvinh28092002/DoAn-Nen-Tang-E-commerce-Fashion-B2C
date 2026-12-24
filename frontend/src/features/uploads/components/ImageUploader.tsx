@@ -17,7 +17,8 @@ export default function ImageUploader({
   disabled,
   onChange,
 }: ImageUploaderProps) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
+  const labels = t.admin.products;
   const [error, setError] = useState<string | null>(null);
 
   const handleUpload = async (files: FileList | null) => {
@@ -51,6 +52,13 @@ export default function ImageUploader({
     }
   };
 
+  function moveImage(from: number, to: number) {
+    const next = [...images];
+    next.splice(from, 1);
+    next.splice(to, 0, images[from]);
+    onChange(next);
+  }
+
   const handleRemove = (imageUrl: string) => {
     onChange(images.filter((image) => image !== imageUrl));
   };
@@ -62,26 +70,52 @@ export default function ImageUploader({
       </p>
 
       <div className="flex flex-wrap gap-3">
-        {images.map((imageUrl) => (
+        {images.map((imageUrl, index) => (
           <div
             key={imageUrl}
-            className="relative h-24 w-24 overflow-hidden rounded-lg border"
+            className="relative w-32 overflow-hidden rounded-lg border"
           >
             <img
               src={imageUrl}
-              alt={t.admin.products.productImages}
-              className="h-full w-full object-cover"
+              alt={labels.productImages + " " + (index + 1)}
+              className="h-28 w-full object-cover"
             />
 
             <button
               type="button"
-              aria-label={lang === "vi" ? "Xóa ảnh" : "Remove image"}
+              aria-label={t.common.remove + " " + (index + 1)}
               onClick={() => handleRemove(imageUrl)}
               disabled={disabled || uploading}
               className="absolute right-1 top-1 rounded-full bg-black/70 px-2 py-1 text-xs text-white"
             >
               X
             </button>
+            {index === 0 ? (
+              <p className="bg-black py-2 text-center text-xs text-white">{labels.thumbnail}</p>
+            ) : (
+              <button
+                type="button"
+                disabled={disabled || uploading}
+                onClick={() => moveImage(index, 0)}
+                className="block w-full py-2 text-xs underline"
+              >{labels.setThumbnail}</button>
+            )}
+            <div className="flex border-t">
+              <button
+                type="button"
+                aria-label={labels.moveEarlier + " " + (index + 1)}
+                disabled={disabled || uploading || index === 0}
+                onClick={() => moveImage(index, index - 1)}
+                className="flex-1 py-1 hover:bg-gray-100 disabled:opacity-30"
+              >←</button>
+              <button
+                type="button"
+                aria-label={labels.moveLater + " " + (index + 1)}
+                disabled={disabled || uploading || index === images.length - 1}
+                onClick={() => moveImage(index, index + 1)}
+                className="flex-1 border-l py-1 hover:bg-gray-100 disabled:opacity-30"
+              >→</button>
+            </div>
           </div>
         ))}
       </div>
